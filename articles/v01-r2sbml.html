@@ -392,7 +392,7 @@ an empty file that looks like a successful conversion:</p>
 <span><span class="co">#&gt; Conversion completed.</span></span>
 <span><span class="co">#&gt; Number of ODEs - 4</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> Unknown format 'fortran'. Use one of 'R'/'deSolve', 'mrgsolve', 'nlmixr2'/'rxode2', 'MATLAB', 'Julia', 'ubiquity' or 'R-reactions'.</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> Unknown format 'fortran'. Use one of 'R'/'deSolve', 'mrgsolve', 'nlmixr2'/'rxode2', 'MATLAB', 'Julia', 'ubiquity', 'R-reactions' or 'cvode'.</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="what-happens-before-anything-is-written">What happens before anything is written<a class="anchor" aria-label="anchor" href="#what-happens-before-anything-is-written"></a>
 </h3>
@@ -622,7 +622,7 @@ and does not compile for doubles, so powers are written
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="va">out_m</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; % Automatically generated MATLAB model file by r2sbml</span></span>
 <span><span class="co">#&gt; %</span></span>
-<span><span class="co">#&gt; % Save as file28de73257a95.m, then solve with:  [t, y] = file28de73257a95();</span></span>
+<span><span class="co">#&gt; % Save as file27ee6f4678d0.m, then solve with:  [t, y] = file27ee6f4678d0();</span></span>
 <span><span class="co">#&gt; % Columns of y are, in order: E, S, P, ES</span></span>
 <span><span class="co">#&gt; %</span></span>
 <span><span class="co">#&gt; % Model Summary</span></span>
@@ -632,7 +632,7 @@ and does not compile for doubles, so powers are written
 <span><span class="co">#&gt; %               rules: 4</span></span>
 <span><span class="co">#&gt; %              events: 0</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; function [t, y] = file28de73257a95(tspan, y0)</span></span>
+<span><span class="co">#&gt; function [t, y] = file27ee6f4678d0(tspan, y0)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;     if nargin &lt; 1 || isempty(tspan)</span></span>
 <span><span class="co">#&gt;         tspan = [0 10];</span></span>
@@ -816,6 +816,24 @@ algebraic rules (a DAE), a stoichiometry set by a rule, or a reaction id
 used as a rate in other math are not supported in this format, which
 asks for <code>"R"</code> instead.</p>
 </div>
+<div class="section level3">
+<h3 id="solving-with-sundialr">Solving with sundialr<a class="anchor" aria-label="anchor" href="#solving-with-sundialr"></a>
+</h3>
+<p>The <code>"cvode"</code> format writes the same model for the <a href="https://cran.r-project.org/package=sundialr" class="external-link">sundialr</a> package,
+which wraps the SUNDIALS solvers. The right-hand side is identical to
+the <code>"R"</code> output; only the calling convention differs, so an
+ODE model is solved with <code>cvode()</code> and an algebraic-rule
+model with <code>ida()</code>:</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">out_cv</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".R"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/convertReactions.html">convertReactions</a></span><span class="op">(</span><span class="va">sbml_file</span>, <span class="va">out_cv</span>, format <span class="op">=</span> <span class="st">"cvode"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Conversion completed.</span></span>
+<span><span class="co">#&gt; Number of ODEs - 4</span></span>
+<span><span class="co"># solve with: sundialr::cvode(times, InitialAmounts, massBalances, parameters)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="va">out_cv</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; ## Automatically generated model file by r2sbml</span></span>
+<span><span class="co">#&gt; ## Writing the model ODEs for solving with sundialr</span></span></code></pre></div>
+</div>
 </div>
 <div class="section level2">
 <h2 id="model-features-that-change-the-shape-of-the-output">Model features that change the shape of the output<a class="anchor" aria-label="anchor" href="#model-features-that-change-the-shape-of-the-output"></a>
@@ -826,7 +844,7 @@ asks for <code>"R"</code> instead.</p>
 <p>A species driven by an assignment rule is not integrated. It is
 recomputed inside the right-hand side, before the derivatives that read
 it:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">assign_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples"</span>, <span class="st">"sbmlassignmentrules.xml"</span>, package <span class="op">=</span> <span class="st">"r2sbml"</span><span class="op">)</span></span>
 <span><span class="va">out_assign</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".R"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/convertReactions.html">convertReactions</a></span><span class="op">(</span><span class="va">assign_file</span>, <span class="va">out_assign</span>, format <span class="op">=</span> <span class="st">"R"</span><span class="op">)</span></span>
@@ -873,7 +891,7 @@ differential-algebraic system, and where the target can solve one,
 entirely: it becomes a <strong>residual</strong> function for
 <code>daspk</code> of <code>(time, states, derivs, params)</code>, not a
 derivative function for <code>ode</code>:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">alg_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples"</span>, <span class="st">"sbmlalgebraicrules.xml"</span>, package <span class="op">=</span> <span class="st">"r2sbml"</span><span class="op">)</span></span>
 <span><span class="va">out_alg</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".R"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/convertReactions.html">convertReactions</a></span><span class="op">(</span><span class="va">alg_file</span>, <span class="va">out_alg</span>, format <span class="op">=</span> <span class="st">"R"</span><span class="op">)</span></span>
@@ -902,7 +920,7 @@ derivative function for <code>ode</code>:</p>
 <p>The file also defines <code>InitialDerivatives</code>, because
 <code>daspk</code> needs <code>y'</code> at <code>t = 0</code>
 consistent with the residuals:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">env</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="va">out_alg</span>, local <span class="op">=</span> <span class="va">env</span><span class="op">)</span></span>
 <span></span>
@@ -919,7 +937,7 @@ consistent with the residuals:</p>
 <span><span class="co">#&gt; 4    6 0.892834 0.120029 0.107166 0.879971       1</span></span>
 <span><span class="co">#&gt; 5    8 0.954673 0.047479 0.045327 0.952521       1</span></span>
 <span><span class="co">#&gt; 6   10 0.982329 0.017989 0.017671 0.982011       1</span></span></code></pre></div>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">sol</span><span class="op">)</span></span>
 <span><span class="co"># both algebraic rules hold along the whole trajectory</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">E</span> <span class="op">+</span> <span class="va">d</span><span class="op">$</span><span class="va">ES</span> <span class="op">-</span> <span class="va">d</span><span class="op">$</span><span class="va">E_total</span><span class="op">)</span><span class="op">)</span></span>
@@ -930,7 +948,7 @@ consistent with the residuals:</p>
 <strong>singular mass matrix</strong> instead: <code>M * y' = f</code>,
 with a zero row wherever a constraint sits, so that row reads
 <code>0 = f_i</code>.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">out_alg_m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".m"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/convertReactions.html">convertReactions</a></span><span class="op">(</span><span class="va">alg_file</span>, <span class="va">out_alg_m</span>, format <span class="op">=</span> <span class="st">"MATLAB"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Conversion completed.</span></span>
@@ -945,7 +963,7 @@ with a zero row wherever a constraint sits, so that row reads
 <p>Julia needs both the mass matrix <em>and</em> a solver that accepts
 one, so the generated header names <code>Rodas5()</code> rather than a
 bare <code>solve(prob)</code>:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">out_alg_jl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".jl"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/convertReactions.html">convertReactions</a></span><span class="op">(</span><span class="va">alg_file</span>, <span class="va">out_alg_jl</span>, format <span class="op">=</span> <span class="st">"Julia"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Conversion completed.</span></span>
@@ -977,7 +995,7 @@ the derivative is</p>
 <p>The example models all have constant compartments, so here is a small
 model written out by hand — a species sitting in a compartment that
 grows at a constant rate, with no reactions at all:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">growing</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".xml"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">'&lt;?xml version="1.0" encoding="UTF-8" ?&gt;</span></span>
 <span><span class="st">&lt;sbml xmlns="http://www.sbml.org/sbml/level3/version2/core" level="3" version="2"&gt;</span></span>
@@ -1020,7 +1038,7 @@ non-zero derivative despite taking part in no reaction — its
 concentration falls because its container is growing. The exact solution
 is <code>[A](t) = 2 / (1 + t)</code>, with the amount <code>A * c</code>
 fixed at 2:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">env</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="va">out_grow</span>, local <span class="op">=</span> <span class="va">env</span><span class="op">)</span></span>
 <span></span>
@@ -1058,13 +1076,13 @@ where no warning is raised.</p>
 <div class="section level2">
 <h2 id="where-to-go-next">Where to go next<a class="anchor" aria-label="anchor" href="#where-to-go-next"></a>
 </h2>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"v02-editing"</span>, package <span class="op">=</span> <span class="st">"r2sbml"</span><span class="op">)</span></span></code></pre></div>
 <p>covers changing a loaded model from R — parameter values, compartment
 sizes, species initial values, a reaction’s rate law, removing a
 reaction — and writing it back to an SBML file or straight to simulation
 code.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"v03-limitations"</span>, package <span class="op">=</span> <span class="st">"r2sbml"</span><span class="op">)</span></span></code></pre></div>
 <p>covers what <code>r2sbml</code> does not do: unsupported SBML
 constructs, the per-target capability matrix, which limitations are

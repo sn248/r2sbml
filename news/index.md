@@ -3,6 +3,13 @@
 ## r2sbml 0.3.0
 
 - [`convertReactions()`](https://sn248.github.io/r2sbml/reference/convertReactions.md)
+  gains a `"cvode"` format (alias `"sundialr"`) for the ‘sundialr’
+  package. It writes the same model as `"R"` but for sundialr’s calling
+  convention: an ODE model is solved with `cvode()` and an
+  algebraic-rule (DAE) model with `ida()`. The right-hand side is
+  identical to the `"R"` output.
+
+- [`convertReactions()`](https://sn248.github.io/r2sbml/reference/convertReactions.md)
   gains a `"R-reactions"` format (alias `"deSolve-reactions"`). It
   writes the same deSolve model as `"R"` but keeps the reactions as data
   – `r2sbml_reactions` lists each reaction’s equation and rate law as an

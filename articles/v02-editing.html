@@ -431,7 +431,7 @@ It keeps the document’s SBML Level and Version.</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".xml"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/writeSBML.html">writeSBML</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">out</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in writeSBML(model, out): '/tmp/Rtmpk3ayMG/file291a5ce4b70c.xml' was</span></span>
+<span><span class="co">#&gt; Warning in writeSBML(model, out): '/tmp/RtmpmtAgK4/file28273dabc587.xml' was</span></span>
 <span><span class="co">#&gt; written with 2 SBML warning(s), listed above.</span></span></code></pre></div>
 <p>Reading the file back gives the edited model:</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
@@ -466,7 +466,7 @@ stream, which this document does not show, so here they are captured;
 only the first line of each is kept:</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">diagnostics</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/capture.output.html" class="external-link">capture.output</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"message"</span>, <span class="fu"><a href="../reference/writeSBML.html">writeSBML</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">out</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in writeSBML(model, out): '/tmp/Rtmpk3ayMG/file291a5ce4b70c.xml' was</span></span>
+<span><span class="co">#&gt; Warning in writeSBML(model, out): '/tmp/RtmpmtAgK4/file28273dabc587.xml' was</span></span>
 <span><span class="co">#&gt; written with 2 SBML warning(s), listed above.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^line"</span>, <span class="va">diagnostics</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "line 107: (99505 [Warning]) In situations where a mathematical expression contains literal numbers or parameters whose units have not been declared, it is not possible to verify accurately the consistency of the units in the expression. "</span></span>
@@ -484,7 +484,7 @@ which takes no part in the <code>degradation</code> reaction:</p>
 <span><span class="va">diagnostics</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/capture.output.html" class="external-link">capture.output</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"message"</span>,</span>
 <span>  <span class="va">result</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu"><a href="../reference/writeSBML.html">writeSBML</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">bad</span><span class="op">)</span>, error <span class="op">=</span> <span class="va">conditionMessage</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">result</span></span>
-<span><span class="co">#&gt; [1] "Cannot write '/tmp/Rtmpk3ayMG/file291a2f8000fb.xml': libSBML reported 1 SBML error(s), listed above.  Nothing was written."</span></span>
+<span><span class="co">#&gt; [1] "Cannot write '/tmp/RtmpmtAgK4/file2827608b3a5a.xml': libSBML reported 1 SBML error(s), listed above.  Nothing was written."</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^line|^ The species"</span>, <span class="va">diagnostics</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "line 103: (21121 [Error]) All species referenced in the &lt;kineticLaw&gt; formula of a given reaction must first be declared using &lt;speciesReference&gt; or &lt;modifierSpeciesReference&gt;. More formally, if a &lt;species&gt; identifier appears in a &lt;ci&gt; element of a &lt;reaction&gt;'s &lt;kineticLaw&gt; formula, that same identifier must also appear in at least one &lt;speciesReference&gt; or &lt;modifierSpeciesReference&gt; in the &lt;reaction&gt; definition."</span></span>
 <span><span class="co">#&gt; [2] " The species 'Y1c' is not listed as a product, reactant, or modifier of reaction 'degradation'."</span></span>
@@ -494,7 +494,7 @@ which takes no part in the <code>degradation</code> reaction:</p>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/setRateLaw.html">setRateLaw</a></span><span class="op">(</span><span class="va">model</span>, <span class="st">"degradation"</span>, <span class="st">"cytoplasm * k3 * Y2"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/writeSBML.html">writeSBML</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">out</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in writeSBML(model, out): '/tmp/Rtmpk3ayMG/file291a5ce4b70c.xml' was</span></span>
+<span><span class="co">#&gt; Warning in writeSBML(model, out): '/tmp/RtmpmtAgK4/file28273dabc587.xml' was</span></span>
 <span><span class="co">#&gt; written with 2 SBML warning(s), listed above.</span></span></code></pre></div>
 <p>These checks are stricter than reading. <code><a href="../reference/getModel.html">getModel()</a></code>
 reports only problems libSBML finds while parsing, so

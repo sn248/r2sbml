@@ -23,9 +23,17 @@ convertReactions(infile, outfile, format = "R")
 - format:
 
   output code format, one of 'R'/'deSolve' (default), 'mrgsolve',
-  'nlmixr2' (or 'rxode2'), 'MATLAB', 'Julia', 'ubiquity', or
-  'R-reactions' (/'deSolve-reactions'). An unrecognised format is an
-  error.
+  'nlmixr2' (or 'rxode2'), 'MATLAB', 'Julia', 'ubiquity', 'R-reactions'
+  (/'deSolve-reactions') or 'cvode' (/'sundialr'). An unrecognised
+  format is an error.
+
+  `'cvode'` writes the same model as `'R'` for the 'sundialr' package:
+  an ODE model is solved with `cvode()` and an algebraic-rule (DAE)
+  model with `ida()`. The right-hand side is identical to the `'R'`
+  output; only the calling convention differs (`sundialr` passes unnamed
+  vectors and the function returns the derivative, or residual, vector
+  rather than a list), so assignment-rule variables are computed but not
+  returned in the solution.
 
   `'R-reactions'` writes the same deSolve model as `'R'`, but with the
   reactions kept as data: `r2sbml_reactions` lists each reaction's
@@ -76,6 +84,10 @@ convertReactions(sbml_file, out_file_jl, format = "Julia")
 #> Number of ODEs - 4
 out_file_ub <- tempfile(fileext = ".txt")
 convertReactions(sbml_file, out_file_ub, format = "ubiquity")
+#> Conversion completed.
+#> Number of ODEs - 4
+out_file_cv <- tempfile(fileext = ".R")
+convertReactions(sbml_file, out_file_cv, format = "cvode")
 #> Conversion completed.
 #> Number of ODEs - 4
 model <- getModel(sbml_file)

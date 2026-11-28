@@ -267,7 +267,7 @@ convertReactions(sbml_file, tempfile(), format = "fortran")
 #> Conversion completed.
 #> Number of ODEs - 4
 #> Error:
-#> ! Unknown format 'fortran'. Use one of 'R'/'deSolve', 'mrgsolve', 'nlmixr2'/'rxode2', 'MATLAB', 'Julia', 'ubiquity' or 'R-reactions'.
+#> ! Unknown format 'fortran'. Use one of 'R'/'deSolve', 'mrgsolve', 'nlmixr2'/'rxode2', 'MATLAB', 'Julia', 'ubiquity', 'R-reactions' or 'cvode'.
 ```
 
 ### What happens before anything is written
@@ -509,7 +509,7 @@ convertReactions(sbml_file, out_m, format = "MATLAB")
 cat(readLines(out_m), sep = "\n")
 #> % Automatically generated MATLAB model file by r2sbml
 #> %
-#> % Save as file28de73257a95.m, then solve with:  [t, y] = file28de73257a95();
+#> % Save as file27ee6f4678d0.m, then solve with:  [t, y] = file27ee6f4678d0();
 #> % Columns of y are, in order: E, S, P, ES
 #> %
 #> % Model Summary
@@ -519,7 +519,7 @@ cat(readLines(out_m), sep = "\n")
 #> %               rules: 4
 #> %              events: 0
 #> 
-#> function [t, y] = file28de73257a95(tspan, y0)
+#> function [t, y] = file27ee6f4678d0(tspan, y0)
 #> 
 #>     if nargin < 1 || isempty(tspan)
 #>         tspan = [0 10];
@@ -710,6 +710,26 @@ It integrates to the same trajectory as `"R"`. Models with algebraic
 rules (a DAE), a stoichiometry set by a rule, or a reaction id used as a
 rate in other math are not supported in this format, which asks for
 `"R"` instead.
+
+### Solving with sundialr
+
+The `"cvode"` format writes the same model for the
+[sundialr](https://cran.r-project.org/package=sundialr) package, which
+wraps the SUNDIALS solvers. The right-hand side is identical to the
+`"R"` output; only the calling convention differs, so an ODE model is
+solved with `cvode()` and an algebraic-rule model with `ida()`:
+
+``` r
+
+out_cv <- tempfile(fileext = ".R")
+convertReactions(sbml_file, out_cv, format = "cvode")
+#> Conversion completed.
+#> Number of ODEs - 4
+# solve with: sundialr::cvode(times, InitialAmounts, massBalances, parameters)
+cat(head(readLines(out_cv), 2), sep = "\n")
+#> ## Automatically generated model file by r2sbml
+#> ## Writing the model ODEs for solving with sundialr
+```
 
 ## Model features that change the shape of the output
 
