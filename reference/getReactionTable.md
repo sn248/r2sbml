@@ -17,7 +17,15 @@ getReactionTable(input_model)
 ## Value
 
 a data frame with one row per reaction and columns `Number`, `ID`,
-`Name`, `Reversible` and `RateLaw`
+`Name`, `Reversible`, `Compartment` (the reaction's compartment, `""`
+when unset) and `RateLaw`
+
+## See also
+
+[`getReactionStoichiometry()`](https://sn248.github.io/r2sbml/reference/getReactionStoichiometry.md)
+for the reactants and products of each reaction, and
+[`getReactionParameters()`](https://sn248.github.io/r2sbml/reference/getReactionParameters.md)
+for its local parameters.
 
 ## Examples
 
@@ -31,7 +39,7 @@ model <- getModel(sbml_file)
 #> 
 #> File: /home/runner/work/_temp/Library/r2sbml/examples/sbmlsimple.xml (Level 3, version 2)
 getReactionTable(model)
-#>   Number   ID Name Reversible                          RateLaw
-#> 1      1  veq            TRUE comp * (kon * E * S - koff * ES)
-#> 2      2 vcat           FALSE                 comp * kcat * ES
+#>   Number   ID Name Reversible Compartment                          RateLaw
+#> 1      1  veq            TRUE             comp * (kon * E * S - koff * ES)
+#> 2      2 vcat           FALSE                             comp * kcat * ES
 ```

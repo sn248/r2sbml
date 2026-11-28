@@ -19,6 +19,8 @@
 <url><loc>https://sn248.github.io/r2sbml/reference/getNumSpecies.html</loc></url>
 <url><loc>https://sn248.github.io/r2sbml/reference/getParameterTable.html</loc></url>
 <url><loc>https://sn248.github.io/r2sbml/reference/getReactionMath.html</loc></url>
+<url><loc>https://sn248.github.io/r2sbml/reference/getReactionParameters.html</loc></url>
+<url><loc>https://sn248.github.io/r2sbml/reference/getReactionStoichiometry.html</loc></url>
 <url><loc>https://sn248.github.io/r2sbml/reference/getReactionTable.html</loc></url>
 <url><loc>https://sn248.github.io/r2sbml/reference/getRuleMath.html</loc></url>
 <url><loc>https://sn248.github.io/r2sbml/reference/getSpeciesIC.html</loc></url>

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">r2sbml</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,7 +58,13 @@
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>a data frame with one row per reaction and columns <code>Number</code>, <code>ID</code>,
-<code>Name</code>, <code>Reversible</code> and <code>RateLaw</code></p>
+<code>Name</code>, <code>Reversible</code>, <code>Compartment</code> (the reaction's compartment, <code>""</code>
+when unset) and <code>RateLaw</code></p>
+    </div>
+    <div class="section level2">
+    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
+    <div class="dont-index"><p><code><a href="getReactionStoichiometry.html">getReactionStoichiometry()</a></code> for the reactants and products of each
+reaction, and <code><a href="getReactionParameters.html">getReactionParameters()</a></code> for its local parameters.</p></div>
     </div>
 
     <div class="section level2">
@@ -72,9 +78,9 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> File: /home/runner/work/_temp/Library/r2sbml/examples/sbmlsimple.xml (Level 3, version 2)</span>
 <span class="r-in"><span><span class="fu">getReactionTable</span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Number   ID Name Reversible                          RateLaw</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1  veq            TRUE comp * (kon * E * S - koff * ES)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2 vcat           FALSE                 comp * kcat * ES</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Number   ID Name Reversible Compartment                          RateLaw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1  veq            TRUE             comp * (kon * E * S - koff * ES)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2 vcat           FALSE                             comp * kcat * ES</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

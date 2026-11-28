@@ -1,6 +1,18 @@
 # Changelog
 
-## r2sbml (development version)
+## r2sbml 0.2.0
+
+- New functions expose a reaction’s structure, not only its rate law.
+  [`getReactionStoichiometry()`](https://sn248.github.io/r2sbml/reference/getReactionStoichiometry.md)
+  returns the reactants, products and modifiers of every reaction with
+  their stoichiometries, and
+  [`getReactionParameters()`](https://sn248.github.io/r2sbml/reference/getReactionParameters.md)
+  returns each reaction’s local parameters under the prefixed names
+  (`<reaction>_<parameter>`) that
+  [`convertReactions()`](https://sn248.github.io/r2sbml/reference/convertReactions.md)
+  gives them, so they match the parameters in generated code.
+  [`getReactionTable()`](https://sn248.github.io/r2sbml/reference/getReactionTable.md)
+  gains a `Compartment` column.
 
 - Models can now be edited and written back to SBML:
   [`setParameterValue()`](https://sn248.github.io/r2sbml/reference/editModel.md),

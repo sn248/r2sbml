@@ -275,6 +275,10 @@ not have raises an error rather than returning an empty result.
   : Table of the parameters in a model
 - [`getReactionTable()`](https://sn248.github.io/r2sbml/reference/getReactionTable.md)
   : Table of the reactions in a model
+- [`getReactionStoichiometry()`](https://sn248.github.io/r2sbml/reference/getReactionStoichiometry.md)
+  : Reactants, products and modifiers of each reaction
+- [`getReactionParameters()`](https://sn248.github.io/r2sbml/reference/getReactionParameters.md)
+  : Local parameters of each reaction
 - [`getSpeciesNames()`](https://sn248.github.io/r2sbml/reference/getSpeciesNames.md)
   : Names of the species in a model
 - [`getSpeciesIC()`](https://sn248.github.io/r2sbml/reference/getSpeciesIC.md)
