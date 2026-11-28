@@ -1,6 +1,6 @@
 # Changelog
 
-## r2sbml (development version)
+## r2sbml 0.3.0
 
 - [`convertReactions()`](https://sn248.github.io/r2sbml/reference/convertReactions.md)
   gains a `"R-reactions"` format (alias `"deSolve-reactions"`). It
@@ -35,8 +35,6 @@
   math or structure still references the component. Every adder
   validates before it mutates, so a rejected edit leaves the model
   unchanged.
-
-## r2sbml 0.2.0
 
 - New functions expose a reaction’s structure, not only its rate law.
   [`getReactionStoichiometry()`](https://sn248.github.io/r2sbml/reference/getReactionStoichiometry.md)
