@@ -332,6 +332,21 @@ It integrates to the same trajectory as `"R"`. Models with algebraic rules (a
 DAE), a stoichiometry set by a rule, or a reaction id used as a rate in other
 math are not supported in this format, which asks for `"R"` instead.
 
+## Solving with sundialr
+
+The `"cvode"` format writes the same model for the
+[sundialr](https://cran.r-project.org/package=sundialr) package, which wraps the
+SUNDIALS solvers. The right-hand side is identical to the `"R"` output; only the
+calling convention differs, so an ODE model is solved with `cvode()` and an
+algebraic-rule model with `ida()`:
+
+```{r cvode}
+out_cv <- tempfile(fileext = ".R")
+convertReactions(sbml_file, out_cv, format = "cvode")
+# solve with: sundialr::cvode(times, InitialAmounts, massBalances, parameters)
+cat(head(readLines(out_cv), 2), sep = "\n")
+```
+
 # Model features that change the shape of the output
 
 ## Assignment rules

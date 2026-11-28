@@ -19,6 +19,7 @@ btn051
 bzip2
 cmake
 csymbol
+cvode
 dV
 deSolve
 deSolve's
@@ -43,6 +44,8 @@ relationals
 rxode2
 rxode2's
 sanitizer
+sundialr
+sundialr's
 unknown's
 unparseable
 unsets

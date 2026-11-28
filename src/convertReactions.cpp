@@ -75,6 +75,7 @@ LIBSBML_CPP_NAMESPACE_USE
 
 int writeFileR(SBMLDocument*, std::string);
 int writeFileRReactions(SBMLDocument*, std::string);
+int writeFileCvode(SBMLDocument*, std::string);
 int writeFileMrgsolve(SBMLDocument*, std::string);
 int writeFileNlmixr2(SBMLDocument*, std::string);
 int writeFileMatlab(SBMLDocument*, std::string);
@@ -1482,8 +1483,11 @@ static void addNames(std::set<std::string>& set, const char* const* names)
 static std::set<std::string> reservedNames(const std::string& format)
 {
    std::set<std::string> names;
-   if (format == "R" || format == "deSolve")
+   if (format == "R" || format == "deSolve" ||
+       format == "cvode" || format == "sundialr")
    {
+     // the sundialr output is deSolve-flavoured R with the same time/states/
+     // params/derivs names, so it shares deSolve's reserved set
      addNames(names, kReservedR);
      addNames(names, kReservedDeSolve);
    }
@@ -1723,8 +1727,16 @@ static void solveLinearAlgebraicRules(Model* model)
 //'@param infile input SBML file name, or a model from `getModel()`
 //'@param outfile output file name
 //'@param format output code format, one of 'R'/'deSolve' (default), 'mrgsolve',
-//' 'nlmixr2' (or 'rxode2'), 'MATLAB', 'Julia', 'ubiquity', or 'R-reactions'
-//' (/'deSolve-reactions').  An unrecognised format is an error.
+//' 'nlmixr2' (or 'rxode2'), 'MATLAB', 'Julia', 'ubiquity', 'R-reactions'
+//' (/'deSolve-reactions') or 'cvode' (/'sundialr').  An unrecognised format is
+//' an error.
+//'
+//'`'cvode'` writes the same model as `'R'` for the 'sundialr' package: an ODE
+//'model is solved with `cvode()` and an algebraic-rule (DAE) model with
+//'`ida()`. The right-hand side is identical to the `'R'` output; only the
+//'calling convention differs (`sundialr` passes unnamed vectors and the
+//'function returns the derivative, or residual, vector rather than a list), so
+//'assignment-rule variables are computed but not returned in the solution.
 //'
 //'`'R-reactions'` writes the same deSolve model as `'R'`, but with the
 //'reactions kept as data: `r2sbml_reactions` lists each reaction's equation and
@@ -1748,6 +1760,8 @@ static void solveLinearAlgebraicRules(Model* model)
 //'convertReactions(sbml_file, out_file_jl, format = "Julia")
 //'out_file_ub <- tempfile(fileext = ".txt")
 //'convertReactions(sbml_file, out_file_ub, format = "ubiquity")
+//'out_file_cv <- tempfile(fileext = ".R")
+//'convertReactions(sbml_file, out_file_cv, format = "cvode")
 //'model <- getModel(sbml_file)
 //'out_file_model <- tempfile(fileext = ".R")
 //'convertReactions(model, out_file_model, format = "R")
@@ -1958,12 +1972,15 @@ static void solveLinearAlgebraicRules(Model* model)
    else if (format.compare("ubiquity") == 0 || format.compare("Ubiquity") == 0)  {
       writeFileUbiquity(document, outputFile);
    }
+   else if (format.compare("cvode") == 0 || format.compare("sundialr") == 0)  {
+      writeFileCvode(document, outputFile);
+   }
    else {
       // Without this an unrecognised format quietly leaves an empty file
       // behind, which looks like a successful conversion.
       Rcpp::stop("Unknown format '" + format + "'. Use one of 'R'/'deSolve', "
-                 "'mrgsolve', 'nlmixr2'/'rxode2', 'MATLAB', 'Julia', 'ubiquity' "
-                 "or 'R-reactions'.");
+                 "'mrgsolve', 'nlmixr2'/'rxode2', 'MATLAB', 'Julia', 'ubiquity', "
+                 "'R-reactions' or 'cvode'.");
    }
 
    // SBMLWriter writer;
@@ -2703,6 +2720,229 @@ int writeFileRReactions(SBMLDocument* document, std::string outfilename)
    out << "   return(list(MassBalances" << (outputs.empty() ? "" : ", " + outputs)
        << "))" << std::endl;
    out << "}" << std::endl << std::endl;
+
+   out.close();
+   return 0;
+}
+
+// --- sundialr (cvode / ida) --------------------------------------------------
+//
+// The same deSolve model, but for the sundialr solvers.  cvode's and ida's
+// right-hand sides are called positionally, so the function arguments keep the
+// deSolve names (time, states, [derivs,] params) and cvode/ida pass (t, y,
+// [ydot,] p) straight into them; the body is writeFileR's, with the state and
+// parameter names re-attached (sundialr passes unnamed vectors) and the
+// derivative or residual vector returned bare rather than in a list.  An ODE
+// model is solved with cvode(); an algebraic-rule (DAE) model takes the daspk
+// residual form and is solved with ida().  sundialr returns only the state
+// matrix, so assignment-rule variables are computed inside but not returned.
+int writeFileCvode(SBMLDocument* document, std::string outfilename)
+{
+   std::ofstream out(outfilename);
+   Model* model = document->getModel();
+
+   const std::vector<int> states = integratedSpecies(model);
+   const int numStates = (int)states.size();
+
+   const std::vector<int> algRules  = algebraicRules(model);
+   const std::vector<int> algStates = algebraicStates(model, states);
+   const bool dae = daeIsSquare(algRules, algStates);
+   if (!algRules.empty() && !dae) warnAlgebraicUnsolved("sundialr", algRules.size(), false);
+
+   const std::vector<RateState> rateStates = integratedRateStates(model);
+   warnAssignmentRuleCompartment(model, "sundialr");
+   warnUndefinedValues(model, "sundialr");
+
+   out << "## Automatically generated model file by r2sbml" << endl;
+   out << "## Writing the model ODEs for solving with sundialr" << endl;
+   out << "## Solving the model requires the sundialr package\n" << endl;
+   out << "## Model Summary " << endl;
+   out << "##        compartments: " << model->getNumCompartments() << endl;
+   out << "##             species: " << model->getNumSpecies()      << endl;
+   out << "##          parameters: " << model->getNumParameters()   << endl;
+   out << "##               rules: " << model->getNumRules()        << endl;
+   out << "##           reactions: " << model->getNumReactions()    << endl;
+   out << endl;
+
+   out << "library(sundialr)" << endl << endl;
+
+   out << "## Compartments " << endl;
+   for (unsigned int i = 0; i < model->getNumCompartments(); i++){
+     if (compartmentIsVarying(model, model->getCompartment(i)->getIdAttribute())) continue;
+     out << model->getCompartment(i)->getId() << " = "
+         << Num{compartmentValue(model->getCompartment(i)), kSpellDefault} << endl;
+   }
+   out << endl;
+
+   const int numEntries = numStates + (int)rateStates.size();
+   out << "## Initial Amounts" << endl;
+   out << "InitialAmounts <- c(" << endl;
+   for (int i = 0; i < numStates; i++){
+      const Species* s = model->getSpecies(states[i]);
+      out << "         " << rNameTag(s->getIdAttribute()) << " = " << speciesInitialValue(model, s)
+          << (i + 1 < numEntries ? "," : "") << endl;
+   }
+   for (size_t i = 0; i < rateStates.size(); i++){
+      out << "         " << rNameTag(rateStates[i].id) << " = " << Num{rateStates[i].initial, kSpellDefault}
+          << ((int)(numStates + i + 1) < numEntries ? "," : "")
+          << "   ## " << rateStates[i].what << ", integrated" << endl;
+   }
+   out << "                    )" << endl << endl;
+
+   out << "## Parameters" << endl;
+   out << "parameters <- c(" << endl;
+   const std::vector<int> params = constantParameters(model);
+   const int numParams = (int)params.size();
+   for (int i = 0; i < numParams; i++){
+      const Parameter* p = model->getParameter(params[i]);
+      out << "         " << rNameTag(p->getIdAttribute()) << " = " << Num{p->getValue(), kSpellDefault}
+          << (i + 1 < numParams ? "," : "") << endl;
+   }
+   out << "               )" << endl << endl;
+
+   if (dae){
+     // ida needs y' at t = 0 consistent with the residuals, as daspk does.
+     out << "## Consistent initial derivatives for ida().  The components for" << endl;
+     out << "## states fixed by an algebraic rule are not read." << endl;
+     out << "InitialDerivatives <- with(as.list(c(InitialAmounts, parameters)), {" << endl;
+     std::vector<std::string> listed;
+     for (int i = 0; i < numStates; i++) listed.push_back(model->getSpecies(states[i])->getIdAttribute());
+     for (size_t i = 0; i < rateStates.size(); i++) listed.push_back(rateStates[i].id);
+     for (int i = 0; i < numParams; i++) listed.push_back(model->getParameter(params[i])->getIdAttribute());
+     for (size_t i = 0; i < listed.size(); i++){
+       if (sbmlId(listed[i]) != listed[i])
+         out << "   " << listed[i] << " = `" << sbmlId(listed[i]) << "`" << endl;
+     }
+     out << "   time = 0" << endl;
+     for (unsigned int i = 0; i < model->getNumRules(); i++){
+       const Rule* r = model->getRule(i);
+       if (r->isAssignment())
+         out << "   " << r->getVariable() << " = " << r2sbml::formulaToInfix(r->getMath()) << endl;
+     }
+     out << "   c(" << endl;
+     for (int i = 0; i < numStates; i++){
+       const Species* sp = model->getSpecies(states[i]);
+       out << "         " << rNameTag(sp->getIdAttribute()) << " = "
+           << speciesDerivative(model, sp, r2sbml::formulaToInfix)
+           << (i + 1 < numEntries ? "," : "") << endl;
+     }
+     for (size_t i = 0; i < rateStates.size(); i++){
+       out << "         " << rNameTag(rateStates[i].id) << " = "
+           << r2sbml::formulaToInfix(rateStates[i].rate)
+           << ((int)(numStates + i + 1) < numEntries ? "," : "") << endl;
+     }
+     out << "   )})" << endl << endl;
+
+     out << "## This model carries algebraic rules, so it is a DAE: massBalances is" << endl;
+     out << "## a residual function for ida(), not a derivative function for cvode()." << endl;
+     out << "## Solve with:" << endl;
+     out << "##   solution <- ida(seq(0, 10, by = 0.1), InitialAmounts, InitialDerivatives," << endl;
+     out << "##                   massBalances, parameters)" << endl << endl;
+     out << "massBalances <- function(time, states, derivs, params){" << endl << endl;
+     out << "   names(states) <- names(InitialAmounts)" << endl;
+     out << "   names(derivs) <- names(InitialAmounts)" << endl;
+     out << "   names(params) <- names(parameters)" << endl << endl;
+   } else {
+     out << "## Solve with:" << endl;
+     out << "##   solution <- cvode(seq(0, 10, by = 0.1), InitialAmounts, massBalances, parameters)" << endl << endl;
+     out << "massBalances <- function(time, states, params){" << endl << endl;
+     out << "   names(states) <- names(InitialAmounts)" << endl;
+     out << "   names(params) <- names(parameters)" << endl << endl;
+   }
+
+   out << "   ## Get States Names " << endl;
+   for (int i = 0; i < numStates; i++)
+     out << "   " << model->getSpecies(states[i])->getIdAttribute() << " = states[[\""
+         << sbmlId(model->getSpecies(states[i])->getIdAttribute()) << "\"]]" << endl;
+   for (size_t i = 0; i < rateStates.size(); i++)
+     out << "   " << rateStates[i].id << " = states[[\"" << sbmlId(rateStates[i].id) << "\"]]" << endl;
+
+   out << endl << "   ## Get Parameter Names " << endl;
+   for (int i = 0; i < numParams; i++){
+     const std::string pid = model->getParameter(params[i])->getIdAttribute();
+     out << "   " << pid << " = params[[\"" << sbmlId(pid) << "\"]]" << endl;
+   }
+
+   const int numODEs = model->getNumRules();
+   bool anyAssignment = false;
+   for (int i = 0; i < numODEs; i++){
+     const Rule* r = model->getRule(i);
+     if (r->isAssignment()){
+       if (!anyAssignment){ out << endl << "   ## Assignment Rules" << endl; anyAssignment = true; }
+       out << "   " << r->getVariable() << " = " << r2sbml::formulaToInfix(r->getMath()) << endl;
+     }
+   }
+
+   out << endl;
+   if (dae){
+     out << "   ## Residuals: 0 = d<state>/dt - f() for an integrated state," << endl;
+     out << "   ##            0 = g()               for one fixed by an algebraic rule" << endl;
+     size_t nextAlgRule = 0;
+     for (int i = 0; i < numStates; i++){
+       const std::string id = model->getSpecies(states[i])->getIdAttribute();
+       int rule = rateRuleFor(model, id);
+       const bool diluted = !dilutingCompartment(model, model->getSpecies(states[i])).empty();
+       if (rule >= 0 || diluted){
+         out << "   res_" << id << " = derivs[[\"" << sbmlId(id) << "\"]] - ("
+             << speciesDerivative(model, model->getSpecies(states[i]), r2sbml::formulaToInfix) << ")" << endl;
+       } else if (nextAlgRule < algRules.size() &&
+                  std::find(algStates.begin(), algStates.end(), i) != algStates.end()){
+         const Rule* r = model->getRule(algRules[nextAlgRule++]);
+         out << "   res_" << id << " = " << r2sbml::formulaToInfix(r->getMath())
+             << "  ## algebraic rule fixing " << id << endl;
+       } else {
+         out << "   res_" << id << " = derivs[[\"" << sbmlId(id) << "\"]]  ## " << id
+             << " is constant" << endl;
+       }
+     }
+     for (size_t i = 0; i < rateStates.size(); i++){
+       const std::string cid = rateStates[i].id;
+       out << "   res_" << cid << " = derivs[[\"" << sbmlId(cid) << "\"]] - ("
+           << r2sbml::formulaToInfix(rateStates[i].rate) << ")" << endl;
+     }
+     out << endl << "   ## Make a vector of Residuals" << endl;
+     out << "   Residuals <- c(" << endl;
+     for (int i = 0; i < numStates; i++)
+       out << "     res_" << model->getSpecies(states[i])->getIdAttribute()
+           << (i + 1 < numEntries ? " ," : "") << endl;
+     for (size_t i = 0; i < rateStates.size(); i++)
+       out << "     res_" << rateStates[i].id
+           << ((int)(numStates + i + 1) < numEntries ? " ," : "") << endl;
+     out << "   )" << endl;
+     out << "   return(Residuals)" << endl;
+     out << "}" << endl << endl;
+     out.close();
+     return 0;
+   }
+
+   out << "   ## Mass Balances" << endl;
+   for (int i = 0; i < numStates; i++){
+     const Species* sp = model->getSpecies(states[i]);
+     const std::string id = sp->getIdAttribute();
+     int rule = rateRuleFor(model, id);
+     const bool diluted = !dilutingCompartment(model, sp).empty();
+     if (rule >= 0 || diluted){
+       out << "   d" << id << "_dt = " << speciesDerivative(model, sp, r2sbml::formulaToInfix)
+           << (diluted ? "  ## includes dilution by the changing volume" : "") << endl;
+     } else {
+       out << "   d" << id << "_dt = 0  ## " << id << " has no rate rule and is held constant" << endl;
+     }
+   }
+   for (size_t i = 0; i < rateStates.size(); i++)
+     out << "   d" << rateStates[i].id << "_dt = " << r2sbml::formulaToInfix(rateStates[i].rate)
+         << "  ## " << rateStates[i].what << endl;
+
+   out << endl << "   ## Make a vector of Mass Balances" << endl;
+   out << "   MassBalances <- c(" << endl;
+   for (int i = 0; i < numStates; i++)
+     out << "     d" << model->getSpecies(states[i])->getIdAttribute() << "_dt"
+         << (i + 1 < numEntries ? " ," : "") << endl;
+   for (size_t i = 0; i < rateStates.size(); i++)
+     out << "     d" << rateStates[i].id << "_dt"
+         << ((int)(numStates + i + 1) < numEntries ? " ," : "") << endl;
+   out << "   )" << endl;
+   out << "   return(MassBalances)" << endl;
+   out << "}" << endl << endl;
 
    out.close();
    return 0;

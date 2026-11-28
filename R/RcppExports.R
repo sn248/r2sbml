@@ -43,8 +43,16 @@ getCmtSizes <- function(input_model) {
 #'@param infile input SBML file name, or a model from `getModel()`
 #'@param outfile output file name
 #'@param format output code format, one of 'R'/'deSolve' (default), 'mrgsolve',
-#' 'nlmixr2' (or 'rxode2'), 'MATLAB', 'Julia', 'ubiquity', or 'R-reactions'
-#' (/'deSolve-reactions').  An unrecognised format is an error.
+#' 'nlmixr2' (or 'rxode2'), 'MATLAB', 'Julia', 'ubiquity', 'R-reactions'
+#' (/'deSolve-reactions') or 'cvode' (/'sundialr').  An unrecognised format is
+#' an error.
+#'
+#'`'cvode'` writes the same model as `'R'` for the 'sundialr' package: an ODE
+#'model is solved with `cvode()` and an algebraic-rule (DAE) model with
+#'`ida()`. The right-hand side is identical to the `'R'` output; only the
+#'calling convention differs (`sundialr` passes unnamed vectors and the
+#'function returns the derivative, or residual, vector rather than a list), so
+#'assignment-rule variables are computed but not returned in the solution.
 #'
 #'`'R-reactions'` writes the same deSolve model as `'R'`, but with the
 #'reactions kept as data: `r2sbml_reactions` lists each reaction's equation and
@@ -68,6 +76,8 @@ getCmtSizes <- function(input_model) {
 #'convertReactions(sbml_file, out_file_jl, format = "Julia")
 #'out_file_ub <- tempfile(fileext = ".txt")
 #'convertReactions(sbml_file, out_file_ub, format = "ubiquity")
+#'out_file_cv <- tempfile(fileext = ".R")
+#'convertReactions(sbml_file, out_file_cv, format = "cvode")
 #'model <- getModel(sbml_file)
 #'out_file_model <- tempfile(fileext = ".R")
 #'convertReactions(model, out_file_model, format = "R")

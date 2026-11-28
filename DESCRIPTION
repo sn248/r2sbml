@@ -75,6 +75,7 @@ Suggests:
     mrgsolve,
     rmarkdown,
     rxode2,
+    sundialr,
     testthat (>= 3.0.0),
     ubiquity
 VignetteBuilder: knitr

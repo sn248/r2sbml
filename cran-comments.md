@@ -13,9 +13,10 @@ The main additions, all documented in NEWS.md, are:
   `addAssignmentRule()`, `addRateRule()`, and the matching `remove*()`).
 * New query functions `getReactionStoichiometry()` and
   `getReactionParameters()`, and a `Compartment` column on `getReactionTable()`.
-* A new `convertReactions()` format, `"R-reactions"`, that writes the reactions
-  as data (equation, rate law and a stoichiometry matrix) rather than inlining
-  them into the ODEs.
+* Two new `convertReactions()` formats: `"R-reactions"`, which writes the
+  reactions as data (equation, rate law and a stoichiometry matrix) rather than
+  inlining them into the ODEs, and `"cvode"`, which writes the model for the
+  'sundialr' package (`cvode()` for ODEs, `ida()` for DAEs).
 * A memory leak in `getModel()` is fixed, `getModel()` now refuses a file with
   no model, and the package builds for WebAssembly (webR).
 
