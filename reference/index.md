@@ -74,8 +74,22 @@ makes an independent copy first.
   : Edit a model's values
 - [`setRateLaw()`](https://sn248.github.io/r2sbml/reference/setRateLaw.md)
   : Replace a reaction's rate law
+- [`addParameter()`](https://sn248.github.io/r2sbml/reference/addComponent.md)
+  [`addCompartment()`](https://sn248.github.io/r2sbml/reference/addComponent.md)
+  [`addSpecies()`](https://sn248.github.io/r2sbml/reference/addComponent.md)
+  : Add a component to a model
+- [`addReaction()`](https://sn248.github.io/r2sbml/reference/addReaction.md)
+  : Add a reaction
+- [`addAssignmentRule()`](https://sn248.github.io/r2sbml/reference/addRule.md)
+  [`addRateRule()`](https://sn248.github.io/r2sbml/reference/addRule.md)
+  : Add a rule
 - [`removeReaction()`](https://sn248.github.io/r2sbml/reference/removeReaction.md)
   : Remove a reaction
+- [`removeParameter()`](https://sn248.github.io/r2sbml/reference/removeComponent.md)
+  [`removeSpecies()`](https://sn248.github.io/r2sbml/reference/removeComponent.md)
+  [`removeCompartment()`](https://sn248.github.io/r2sbml/reference/removeComponent.md)
+  [`removeRule()`](https://sn248.github.io/r2sbml/reference/removeComponent.md)
+  : Remove a component
 - [`copyModel()`](https://sn248.github.io/r2sbml/reference/copyModel.md)
   : Copy a model
 

@@ -509,7 +509,7 @@ convertReactions(sbml_file, out_m, format = "MATLAB")
 cat(readLines(out_m), sep = "\n")
 #> % Automatically generated MATLAB model file by r2sbml
 #> %
-#> % Save as file2802479ee21c.m, then solve with:  [t, y] = file2802479ee21c();
+#> % Save as file2d557a86b34d.m, then solve with:  [t, y] = file2d557a86b34d();
 #> % Columns of y are, in order: E, S, P, ES
 #> %
 #> % Model Summary
@@ -519,7 +519,7 @@ cat(readLines(out_m), sep = "\n")
 #> %               rules: 4
 #> %              events: 0
 #> 
-#> function [t, y] = file2802479ee21c(tspan, y0)
+#> function [t, y] = file2d557a86b34d(tspan, y0)
 #> 
 #>     if nargin < 1 || isempty(tspan)
 #>         tspan = [0 10];

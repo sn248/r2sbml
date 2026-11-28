@@ -1,5 +1,30 @@
 # Changelog
 
+## r2sbml (development version)
+
+- Models can now gain components, not only have existing ones edited.
+  [`addParameter()`](https://sn248.github.io/r2sbml/reference/addComponent.md),
+  [`addCompartment()`](https://sn248.github.io/r2sbml/reference/addComponent.md)
+  and
+  [`addSpecies()`](https://sn248.github.io/r2sbml/reference/addComponent.md)
+  add those components,
+  [`addReaction()`](https://sn248.github.io/r2sbml/reference/addReaction.md)
+  adds a reaction from named reactant/product stoichiometries, a
+  modifier list and a rate law, and
+  [`addAssignmentRule()`](https://sn248.github.io/r2sbml/reference/addRule.md)
+  and
+  [`addRateRule()`](https://sn248.github.io/r2sbml/reference/addRule.md)
+  add rules.
+  [`removeParameter()`](https://sn248.github.io/r2sbml/reference/removeComponent.md),
+  [`removeSpecies()`](https://sn248.github.io/r2sbml/reference/removeComponent.md),
+  [`removeCompartment()`](https://sn248.github.io/r2sbml/reference/removeComponent.md)
+  and
+  [`removeRule()`](https://sn248.github.io/r2sbml/reference/removeComponent.md)
+  remove components other than reactions, each refusing while remaining
+  math or structure still references the component. Every adder
+  validates before it mutates, so a rejected edit leaves the model
+  unchanged.
+
 ## r2sbml 0.2.0
 
 - New functions expose a reaction’s structure, not only its rate law.

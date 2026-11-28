@@ -298,6 +298,120 @@ removeReaction(load(uses), "r1")
 To switch a reaction off but keep it in the model, set its rate law to
 zero instead: `setRateLaw(model, id, "0")`.
 
+## Adding components
+
+The edits so far changed components a model already had. You can also
+add new ones. These examples start fresh from `sbmlsimple`, an enzyme
+model with species `E`, `S`, `ES` and `P` in a compartment `comp`:
+
+``` r
+
+enzyme <- getModel(system.file("examples", "sbmlsimple.xml", package = "r2sbml"))
+#> 
+#>   filename: /home/runner/work/_temp/Library/r2sbml/examples/sbmlsimple.xml
+#>   error(s): 0
+#> 
+#> 
+#> File: /home/runner/work/_temp/Library/r2sbml/examples/sbmlsimple.xml (Level 3, version 2)
+```
+
+[`addParameter()`](https://sn248.github.io/r2sbml/reference/addComponent.md),
+[`addCompartment()`](https://sn248.github.io/r2sbml/reference/addComponent.md)
+and
+[`addSpecies()`](https://sn248.github.io/r2sbml/reference/addComponent.md)
+add those components. Each needs a valid SBML id that is not already in
+use:
+
+``` r
+
+addParameter(enzyme, "kdeg", 0.1)
+addSpecies(enzyme, "Pext", "comp", 0, as = "concentration")
+getSpeciesNames(enzyme)
+#> [1] "E"    "S"    "P"    "ES"   "Pext"
+```
+
+[`addReaction()`](https://sn248.github.io/r2sbml/reference/addReaction.md)
+builds a reaction from named reactant and product stoichiometries (a
+species id mapped to its stoichiometry), an optional vector of modifier
+species, and a rate law in the infix syntax
+[`setRateLaw()`](https://sn248.github.io/r2sbml/reference/setRateLaw.md)
+uses. Here a first-order reaction degrades `P`:
+
+``` r
+
+addReaction(enzyme, "deg", reactants = c(P = 1), rateLaw = "comp * kdeg * P")
+getReactionTable(enzyme)[, c("ID", "Reversible", "RateLaw")]
+#>     ID Reversible                          RateLaw
+#> 1  veq       TRUE comp * (kon * E * S - koff * ES)
+#> 2 vcat      FALSE                 comp * kcat * ES
+#> 3  deg      FALSE                  comp * kdeg * P
+getReactionStoichiometry(enzyme)
+#>   Reaction Species     Role Stoichiometry
+#> 1      veq       E reactant             1
+#> 2      veq       S reactant             1
+#> 3      veq      ES  product             1
+#> 4     vcat      ES reactant             1
+#> 5     vcat       E  product             1
+#> 6     vcat       P  product             1
+#> 7      deg       P reactant             1
+```
+
+Every species the reaction names must already exist, and every name in
+its rate law must resolve, or the reaction is refused and the model left
+unchanged:
+
+``` r
+
+addReaction(enzyme, "bad", reactants = c(Ghost = 1), rateLaw = "comp * kdeg * P")
+#> Error:
+#> ! Reaction 'bad' names a species not in the model: 'Ghost'. The model was not changed.
+```
+
+[`addAssignmentRule()`](https://sn248.github.io/r2sbml/reference/addRule.md)
+and
+[`addRateRule()`](https://sn248.github.io/r2sbml/reference/addRule.md)
+add rules. A rule’s variable must be a non-constant component, so add a
+parameter with `constant = FALSE` to hold the result:
+
+``` r
+
+addParameter(enzyme, "Etot", constant = FALSE)
+addAssignmentRule(enzyme, "Etot", "E + ES")
+invisible(getRuleMath(enzyme))
+#> Rule 0, formula: Etot = E + ES
+```
+
+[`removeParameter()`](https://sn248.github.io/r2sbml/reference/removeComponent.md),
+[`removeSpecies()`](https://sn248.github.io/r2sbml/reference/removeComponent.md),
+[`removeCompartment()`](https://sn248.github.io/r2sbml/reference/removeComponent.md)
+and
+[`removeRule()`](https://sn248.github.io/r2sbml/reference/removeComponent.md)
+take components away. Like
+[`removeReaction()`](https://sn248.github.io/r2sbml/reference/removeReaction.md)
+they refuse while anything that stays behind still refers to the
+component:
+
+``` r
+
+removeSpecies(enzyme, "E")
+#> Error:
+#> ! Cannot remove species 'E': the assignment rule for 'Etot', reaction 'veq' and reaction 'vcat' use it. The model was not changed.
+```
+
+An unreferenced component removes cleanly:
+
+``` r
+
+addParameter(enzyme, "scratch", 1)
+removeParameter(enzyme, "scratch")
+```
+
+The added reaction and parameters flow into
+[`convertReactions()`](https://sn248.github.io/r2sbml/reference/convertReactions.md)
+and
+[`writeSBML()`](https://sn248.github.io/r2sbml/reference/writeSBML.md)
+exactly as edits to existing components do.
+
 ## Saving the model
 
 [`writeSBML()`](https://sn248.github.io/r2sbml/reference/writeSBML.md)
@@ -308,7 +422,7 @@ SBML Level and Version.
 
 out <- tempfile(fileext = ".xml")
 writeSBML(model, out)
-#> Warning in writeSBML(model, out): '/tmp/Rtmpc9HUob/file283b4ca66a95.xml' was
+#> Warning in writeSBML(model, out): '/tmp/RtmpKYU53f/file2d8f290dbc7e.xml' was
 #> written with 2 SBML warning(s), listed above.
 ```
 
@@ -349,7 +463,7 @@ only the first line of each is kept:
 ``` r
 
 diagnostics <- capture.output(type = "message", writeSBML(model, out))
-#> Warning in writeSBML(model, out): '/tmp/Rtmpc9HUob/file283b4ca66a95.xml' was
+#> Warning in writeSBML(model, out): '/tmp/RtmpKYU53f/file2d8f290dbc7e.xml' was
 #> written with 2 SBML warning(s), listed above.
 grep("^line", diagnostics, value = TRUE)
 #> [1] "line 107: (99505 [Warning]) In situations where a mathematical expression contains literal numbers or parameters whose units have not been declared, it is not possible to verify accurately the consistency of the units in the expression. "
@@ -371,7 +485,7 @@ bad <- tempfile(fileext = ".xml")
 diagnostics <- capture.output(type = "message",
   result <- tryCatch(writeSBML(model, bad), error = conditionMessage))
 result
-#> [1] "Cannot write '/tmp/Rtmpc9HUob/file283b655a86a0.xml': libSBML reported 1 SBML error(s), listed above.  Nothing was written."
+#> [1] "Cannot write '/tmp/RtmpKYU53f/file2d8f567d5cc1.xml': libSBML reported 1 SBML error(s), listed above.  Nothing was written."
 grep("^line|^ The species", diagnostics, value = TRUE)
 #> [1] "line 103: (21121 [Error]) All species referenced in the <kineticLaw> formula of a given reaction must first be declared using <speciesReference> or <modifierSpeciesReference>. More formally, if a <species> identifier appears in a <ci> element of a <reaction>'s <kineticLaw> formula, that same identifier must also appear in at least one <speciesReference> or <modifierSpeciesReference> in the <reaction> definition."
 #> [2] " The species 'Y1c' is not listed as a product, reactant, or modifier of reaction 'degradation'."
@@ -385,7 +499,7 @@ Restoring a valid rate law makes the model writable again:
 
 setRateLaw(model, "degradation", "cytoplasm * k3 * Y2")
 writeSBML(model, out)
-#> Warning in writeSBML(model, out): '/tmp/Rtmpc9HUob/file283b4ca66a95.xml' was
+#> Warning in writeSBML(model, out): '/tmp/RtmpKYU53f/file2d8f290dbc7e.xml' was
 #> written with 2 SBML warning(s), listed above.
 ```
 
@@ -450,6 +564,19 @@ instead.
 - Edits change the model in place;
   [`copyModel()`](https://sn248.github.io/r2sbml/reference/copyModel.md)
   keeps the original.
+- Components can be added
+  ([`addParameter()`](https://sn248.github.io/r2sbml/reference/addComponent.md),
+  [`addCompartment()`](https://sn248.github.io/r2sbml/reference/addComponent.md),
+  [`addSpecies()`](https://sn248.github.io/r2sbml/reference/addComponent.md),
+  [`addReaction()`](https://sn248.github.io/r2sbml/reference/addReaction.md),
+  [`addAssignmentRule()`](https://sn248.github.io/r2sbml/reference/addRule.md),
+  [`addRateRule()`](https://sn248.github.io/r2sbml/reference/addRule.md))
+  and removed
+  ([`removeParameter()`](https://sn248.github.io/r2sbml/reference/removeComponent.md),
+  [`removeSpecies()`](https://sn248.github.io/r2sbml/reference/removeComponent.md),
+  [`removeCompartment()`](https://sn248.github.io/r2sbml/reference/removeComponent.md),
+  [`removeRule()`](https://sn248.github.io/r2sbml/reference/removeComponent.md));
+  an adder validates before it mutates.
 - Unknown ids, unparseable rate laws, undefined names in a rate law and
   removals that would leave dangling references are errors, and they
   leave the model unchanged.

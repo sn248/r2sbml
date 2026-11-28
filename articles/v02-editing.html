@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">r2sbml</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -348,17 +348,93 @@ nothing. Here an assignment rule reads the rate of <code>r1</code>:</p>
 to zero instead: <code>setRateLaw(model, id, "0")</code>.</p>
 </div>
 <div class="section level2">
+<h2 id="adding-components">Adding components<a class="anchor" aria-label="anchor" href="#adding-components"></a>
+</h2>
+<p>The edits so far changed components a model already had. You can also
+add new ones. These examples start fresh from <code>sbmlsimple</code>,
+an enzyme model with species <code>E</code>, <code>S</code>,
+<code>ES</code> and <code>P</code> in a compartment
+<code>comp</code>:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">enzyme</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getModel.html">getModel</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples"</span>, <span class="st">"sbmlsimple.xml"</span>, package <span class="op">=</span> <span class="st">"r2sbml"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   filename: /home/runner/work/_temp/Library/r2sbml/examples/sbmlsimple.xml</span></span>
+<span><span class="co">#&gt;   error(s): 0</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; File: /home/runner/work/_temp/Library/r2sbml/examples/sbmlsimple.xml (Level 3, version 2)</span></span></code></pre></div>
+<p><code><a href="../reference/addComponent.html">addParameter()</a></code>, <code><a href="../reference/addComponent.html">addCompartment()</a></code> and
+<code><a href="../reference/addComponent.html">addSpecies()</a></code> add those components. Each needs a valid SBML
+id that is not already in use:</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/addComponent.html">addParameter</a></span><span class="op">(</span><span class="va">enzyme</span>, <span class="st">"kdeg"</span>, <span class="fl">0.1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/addComponent.html">addSpecies</a></span><span class="op">(</span><span class="va">enzyme</span>, <span class="st">"Pext"</span>, <span class="st">"comp"</span>, <span class="fl">0</span>, as <span class="op">=</span> <span class="st">"concentration"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/getSpeciesNames.html">getSpeciesNames</a></span><span class="op">(</span><span class="va">enzyme</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "E"    "S"    "P"    "ES"   "Pext"</span></span></code></pre></div>
+<p><code><a href="../reference/addReaction.html">addReaction()</a></code> builds a reaction from named reactant and
+product stoichiometries (a species id mapped to its stoichiometry), an
+optional vector of modifier species, and a rate law in the infix syntax
+<code><a href="../reference/setRateLaw.html">setRateLaw()</a></code> uses. Here a first-order reaction degrades
+<code>P</code>:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/addReaction.html">addReaction</a></span><span class="op">(</span><span class="va">enzyme</span>, <span class="st">"deg"</span>, reactants <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>P <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, rateLaw <span class="op">=</span> <span class="st">"comp * kdeg * P"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/getReactionTable.html">getReactionTable</a></span><span class="op">(</span><span class="va">enzyme</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ID"</span>, <span class="st">"Reversible"</span>, <span class="st">"RateLaw"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;     ID Reversible                          RateLaw</span></span>
+<span><span class="co">#&gt; 1  veq       TRUE comp * (kon * E * S - koff * ES)</span></span>
+<span><span class="co">#&gt; 2 vcat      FALSE                 comp * kcat * ES</span></span>
+<span><span class="co">#&gt; 3  deg      FALSE                  comp * kdeg * P</span></span>
+<span><span class="fu"><a href="../reference/getReactionStoichiometry.html">getReactionStoichiometry</a></span><span class="op">(</span><span class="va">enzyme</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Reaction Species     Role Stoichiometry</span></span>
+<span><span class="co">#&gt; 1      veq       E reactant             1</span></span>
+<span><span class="co">#&gt; 2      veq       S reactant             1</span></span>
+<span><span class="co">#&gt; 3      veq      ES  product             1</span></span>
+<span><span class="co">#&gt; 4     vcat      ES reactant             1</span></span>
+<span><span class="co">#&gt; 5     vcat       E  product             1</span></span>
+<span><span class="co">#&gt; 6     vcat       P  product             1</span></span>
+<span><span class="co">#&gt; 7      deg       P reactant             1</span></span></code></pre></div>
+<p>Every species the reaction names must already exist, and every name
+in its rate law must resolve, or the reaction is refused and the model
+left unchanged:</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/addReaction.html">addReaction</a></span><span class="op">(</span><span class="va">enzyme</span>, <span class="st">"bad"</span>, reactants <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Ghost <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, rateLaw <span class="op">=</span> <span class="st">"comp * kdeg * P"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> Reaction 'bad' names a species not in the model: 'Ghost'. The model was not changed.</span></span></code></pre></div>
+<p><code><a href="../reference/addRule.html">addAssignmentRule()</a></code> and <code><a href="../reference/addRule.html">addRateRule()</a></code> add
+rules. A rule’s variable must be a non-constant component, so add a
+parameter with <code>constant = FALSE</code> to hold the result:</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/addComponent.html">addParameter</a></span><span class="op">(</span><span class="va">enzyme</span>, <span class="st">"Etot"</span>, constant <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/addRule.html">addAssignmentRule</a></span><span class="op">(</span><span class="va">enzyme</span>, <span class="st">"Etot"</span>, <span class="st">"E + ES"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="../reference/getRuleMath.html">getRuleMath</a></span><span class="op">(</span><span class="va">enzyme</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Rule 0, formula: Etot = E + ES</span></span></code></pre></div>
+<p><code><a href="../reference/removeComponent.html">removeParameter()</a></code>, <code><a href="../reference/removeComponent.html">removeSpecies()</a></code>,
+<code><a href="../reference/removeComponent.html">removeCompartment()</a></code> and <code><a href="../reference/removeComponent.html">removeRule()</a></code> take
+components away. Like <code><a href="../reference/removeReaction.html">removeReaction()</a></code> they refuse while
+anything that stays behind still refers to the component:</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/removeComponent.html">removeSpecies</a></span><span class="op">(</span><span class="va">enzyme</span>, <span class="st">"E"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> Cannot remove species 'E': the assignment rule for 'Etot', reaction 'veq' and reaction 'vcat' use it. The model was not changed.</span></span></code></pre></div>
+<p>An unreferenced component removes cleanly:</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/addComponent.html">addParameter</a></span><span class="op">(</span><span class="va">enzyme</span>, <span class="st">"scratch"</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/removeComponent.html">removeParameter</a></span><span class="op">(</span><span class="va">enzyme</span>, <span class="st">"scratch"</span><span class="op">)</span></span></code></pre></div>
+<p>The added reaction and parameters flow into
+<code><a href="../reference/convertReactions.html">convertReactions()</a></code> and <code><a href="../reference/writeSBML.html">writeSBML()</a></code> exactly as
+edits to existing components do.</p>
+</div>
+<div class="section level2">
 <h2 id="saving-the-model">Saving the model<a class="anchor" aria-label="anchor" href="#saving-the-model"></a>
 </h2>
 <p><code><a href="../reference/writeSBML.html">writeSBML()</a></code> writes the model, edits included, to a file.
 It keeps the document’s SBML Level and Version.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".xml"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/writeSBML.html">writeSBML</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">out</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in writeSBML(model, out): '/tmp/Rtmpc9HUob/file283b4ca66a95.xml' was</span></span>
+<span><span class="co">#&gt; Warning in writeSBML(model, out): '/tmp/RtmpKYU53f/file2d8f290dbc7e.xml' was</span></span>
 <span><span class="co">#&gt; written with 2 SBML warning(s), listed above.</span></span></code></pre></div>
 <p>Reading the file back gives the edited model:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">edited</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/load.html" class="external-link">load</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/getParameterTable.html">getParameterTable</a></span><span class="op">(</span><span class="va">edited</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ID"</span>, <span class="st">"Value"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   ID Value</span></span>
@@ -388,9 +464,9 @@ reported as one R warning, and the file is still written.</li>
 <p>The write above warned. The diagnostics go to the console’s error
 stream, which this document does not show, so here they are captured;
 only the first line of each is kept:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">diagnostics</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/capture.output.html" class="external-link">capture.output</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"message"</span>, <span class="fu"><a href="../reference/writeSBML.html">writeSBML</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">out</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in writeSBML(model, out): '/tmp/Rtmpc9HUob/file283b4ca66a95.xml' was</span></span>
+<span><span class="co">#&gt; Warning in writeSBML(model, out): '/tmp/RtmpKYU53f/file2d8f290dbc7e.xml' was</span></span>
 <span><span class="co">#&gt; written with 2 SBML warning(s), listed above.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^line"</span>, <span class="va">diagnostics</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "line 107: (99505 [Warning]) In situations where a mathematical expression contains literal numbers or parameters whose units have not been declared, it is not possible to verify accurately the consistency of the units in the expression. "</span></span>
@@ -402,23 +478,23 @@ not a rate of substance per time (10541). The file was written
 anyway.</p>
 <p>An error is different. Here the rate law names <code>Y1c</code>,
 which takes no part in the <code>degradation</code> reaction:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/setRateLaw.html">setRateLaw</a></span><span class="op">(</span><span class="va">model</span>, <span class="st">"degradation"</span>, <span class="st">"cytoplasm * k3 * Y2 * Y1c"</span><span class="op">)</span></span>
 <span><span class="va">bad</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".xml"</span><span class="op">)</span></span>
 <span><span class="va">diagnostics</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/capture.output.html" class="external-link">capture.output</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"message"</span>,</span>
 <span>  <span class="va">result</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu"><a href="../reference/writeSBML.html">writeSBML</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">bad</span><span class="op">)</span>, error <span class="op">=</span> <span class="va">conditionMessage</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">result</span></span>
-<span><span class="co">#&gt; [1] "Cannot write '/tmp/Rtmpc9HUob/file283b655a86a0.xml': libSBML reported 1 SBML error(s), listed above.  Nothing was written."</span></span>
+<span><span class="co">#&gt; [1] "Cannot write '/tmp/RtmpKYU53f/file2d8f567d5cc1.xml': libSBML reported 1 SBML error(s), listed above.  Nothing was written."</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^line|^ The species"</span>, <span class="va">diagnostics</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "line 103: (21121 [Error]) All species referenced in the &lt;kineticLaw&gt; formula of a given reaction must first be declared using &lt;speciesReference&gt; or &lt;modifierSpeciesReference&gt;. More formally, if a &lt;species&gt; identifier appears in a &lt;ci&gt; element of a &lt;reaction&gt;'s &lt;kineticLaw&gt; formula, that same identifier must also appear in at least one &lt;speciesReference&gt; or &lt;modifierSpeciesReference&gt; in the &lt;reaction&gt; definition."</span></span>
 <span><span class="co">#&gt; [2] " The species 'Y1c' is not listed as a product, reactant, or modifier of reaction 'degradation'."</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists</a></span><span class="op">(</span><span class="va">bad</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] FALSE</span></span></code></pre></div>
 <p>Restoring a valid rate law makes the model writable again:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/setRateLaw.html">setRateLaw</a></span><span class="op">(</span><span class="va">model</span>, <span class="st">"degradation"</span>, <span class="st">"cytoplasm * k3 * Y2"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/writeSBML.html">writeSBML</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">out</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in writeSBML(model, out): '/tmp/Rtmpc9HUob/file283b4ca66a95.xml' was</span></span>
+<span><span class="co">#&gt; Warning in writeSBML(model, out): '/tmp/RtmpKYU53f/file2d8f290dbc7e.xml' was</span></span>
 <span><span class="co">#&gt; written with 2 SBML warning(s), listed above.</span></span></code></pre></div>
 <p>These checks are stricter than reading. <code><a href="../reference/getModel.html">getModel()</a></code>
 reports only problems libSBML finds while parsing, so
@@ -445,7 +521,7 @@ changed.</p>
 <p>Here the original model and one whose <code>degradation</code>
 reaction is ten times slower are simulated side by side with
 deSolve:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">slow</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/copyModel.html">copyModel</a></span><span class="op">(</span><span class="va">original</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/editModel.html">setParameterValue</a></span><span class="op">(</span><span class="va">slow</span>, <span class="st">"k3"</span>, <span class="fl">250</span><span class="op">)</span></span>
 <span></span>
@@ -479,6 +555,12 @@ it builds up instead.</p>
 <ul>
 <li>Edits change the model in place; <code><a href="../reference/copyModel.html">copyModel()</a></code> keeps the
 original.</li>
+<li>Components can be added (<code><a href="../reference/addComponent.html">addParameter()</a></code>,
+<code><a href="../reference/addComponent.html">addCompartment()</a></code>, <code><a href="../reference/addComponent.html">addSpecies()</a></code>,
+<code><a href="../reference/addReaction.html">addReaction()</a></code>, <code><a href="../reference/addRule.html">addAssignmentRule()</a></code>,
+<code><a href="../reference/addRule.html">addRateRule()</a></code>) and removed (<code><a href="../reference/removeComponent.html">removeParameter()</a></code>,
+<code><a href="../reference/removeComponent.html">removeSpecies()</a></code>, <code><a href="../reference/removeComponent.html">removeCompartment()</a></code>,
+<code><a href="../reference/removeComponent.html">removeRule()</a></code>); an adder validates before it mutates.</li>
 <li>Unknown ids, unparseable rate laws, undefined names in a rate law
 and removals that would leave dangling references are errors, and they
 leave the model unchanged.</li>
