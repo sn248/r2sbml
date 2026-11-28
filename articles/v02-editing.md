@@ -308,7 +308,7 @@ SBML Level and Version.
 
 out <- tempfile(fileext = ".xml")
 writeSBML(model, out)
-#> Warning in writeSBML(model, out): '/tmp/Rtmp7xDV3p/file28c824a6098c.xml' was
+#> Warning in writeSBML(model, out): '/tmp/Rtmpc9HUob/file283b4ca66a95.xml' was
 #> written with 2 SBML warning(s), listed above.
 ```
 
@@ -349,7 +349,7 @@ only the first line of each is kept:
 ``` r
 
 diagnostics <- capture.output(type = "message", writeSBML(model, out))
-#> Warning in writeSBML(model, out): '/tmp/Rtmp7xDV3p/file28c824a6098c.xml' was
+#> Warning in writeSBML(model, out): '/tmp/Rtmpc9HUob/file283b4ca66a95.xml' was
 #> written with 2 SBML warning(s), listed above.
 grep("^line", diagnostics, value = TRUE)
 #> [1] "line 107: (99505 [Warning]) In situations where a mathematical expression contains literal numbers or parameters whose units have not been declared, it is not possible to verify accurately the consistency of the units in the expression. "
@@ -371,7 +371,7 @@ bad <- tempfile(fileext = ".xml")
 diagnostics <- capture.output(type = "message",
   result <- tryCatch(writeSBML(model, bad), error = conditionMessage))
 result
-#> [1] "Cannot write '/tmp/Rtmp7xDV3p/file28c8aa62ce2.xml': libSBML reported 1 SBML error(s), listed above.  Nothing was written."
+#> [1] "Cannot write '/tmp/Rtmpc9HUob/file283b655a86a0.xml': libSBML reported 1 SBML error(s), listed above.  Nothing was written."
 grep("^line|^ The species", diagnostics, value = TRUE)
 #> [1] "line 103: (21121 [Error]) All species referenced in the <kineticLaw> formula of a given reaction must first be declared using <speciesReference> or <modifierSpeciesReference>. More formally, if a <species> identifier appears in a <ci> element of a <reaction>'s <kineticLaw> formula, that same identifier must also appear in at least one <speciesReference> or <modifierSpeciesReference> in the <reaction> definition."
 #> [2] " The species 'Y1c' is not listed as a product, reactant, or modifier of reaction 'degradation'."
@@ -385,7 +385,7 @@ Restoring a valid rate law makes the model writable again:
 
 setRateLaw(model, "degradation", "cytoplasm * k3 * Y2")
 writeSBML(model, out)
-#> Warning in writeSBML(model, out): '/tmp/Rtmp7xDV3p/file28c824a6098c.xml' was
+#> Warning in writeSBML(model, out): '/tmp/Rtmpc9HUob/file283b4ca66a95.xml' was
 #> written with 2 SBML warning(s), listed above.
 ```
 
