@@ -30,7 +30,7 @@
 AC_PREREQ([2.69])
 
 # Process this file with autoconf to produce a configure script
-AC_INIT([r2sbml],[0.2.0])
+AC_INIT([r2sbml],[0.2.0.9000])
 
 # Ensure C++ is set up as R expects
 : ${R_HOME=`R RHOME`}

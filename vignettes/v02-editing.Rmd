@@ -240,6 +240,71 @@ removeReaction(load(uses), "r1")
 To switch a reaction off but keep it in the model, set its rate law to zero
 instead: `setRateLaw(model, id, "0")`.
 
+# Adding components
+
+The edits so far changed components a model already had. You can also add new
+ones. These examples start fresh from `sbmlsimple`, an enzyme model with
+species `E`, `S`, `ES` and `P` in a compartment `comp`:
+
+```{r add-load}
+enzyme <- getModel(system.file("examples", "sbmlsimple.xml", package = "r2sbml"))
+```
+
+`addParameter()`, `addCompartment()` and `addSpecies()` add those components.
+Each needs a valid SBML id that is not already in use:
+
+```{r add-scalar}
+addParameter(enzyme, "kdeg", 0.1)
+addSpecies(enzyme, "Pext", "comp", 0, as = "concentration")
+getSpeciesNames(enzyme)
+```
+
+`addReaction()` builds a reaction from named reactant and product
+stoichiometries (a species id mapped to its stoichiometry), an optional vector
+of modifier species, and a rate law in the infix syntax `setRateLaw()` uses.
+Here a first-order reaction degrades `P`:
+
+```{r add-reaction}
+addReaction(enzyme, "deg", reactants = c(P = 1), rateLaw = "comp * kdeg * P")
+getReactionTable(enzyme)[, c("ID", "Reversible", "RateLaw")]
+getReactionStoichiometry(enzyme)
+```
+
+Every species the reaction names must already exist, and every name in its
+rate law must resolve, or the reaction is refused and the model left unchanged:
+
+```{r add-reaction-bad, error = TRUE}
+addReaction(enzyme, "bad", reactants = c(Ghost = 1), rateLaw = "comp * kdeg * P")
+```
+
+`addAssignmentRule()` and `addRateRule()` add rules. A rule's variable must be
+a non-constant component, so add a parameter with `constant = FALSE` to hold
+the result:
+
+```{r add-rule}
+addParameter(enzyme, "Etot", constant = FALSE)
+addAssignmentRule(enzyme, "Etot", "E + ES")
+invisible(getRuleMath(enzyme))
+```
+
+`removeParameter()`, `removeSpecies()`, `removeCompartment()` and `removeRule()`
+take components away. Like `removeReaction()` they refuse while anything that
+stays behind still refers to the component:
+
+```{r remove-referenced, error = TRUE}
+removeSpecies(enzyme, "E")
+```
+
+An unreferenced component removes cleanly:
+
+```{r remove-clean}
+addParameter(enzyme, "scratch", 1)
+removeParameter(enzyme, "scratch")
+```
+
+The added reaction and parameters flow into `convertReactions()` and
+`writeSBML()` exactly as edits to existing components do.
+
 # Saving the model
 
 `writeSBML()` writes the model, edits included, to a file. It keeps the
@@ -348,6 +413,10 @@ few milliseconds; ten times slower, it builds up instead.
 # Summary
 
 - Edits change the model in place; `copyModel()` keeps the original.
+- Components can be added (`addParameter()`, `addCompartment()`,
+  `addSpecies()`, `addReaction()`, `addAssignmentRule()`, `addRateRule()`) and
+  removed (`removeParameter()`, `removeSpecies()`, `removeCompartment()`,
+  `removeRule()`); an adder validates before it mutates.
 - Unknown ids, unparseable rate laws, undefined names in a rate law and
   removals that would leave dangling references are errors, and they leave
   the model unchanged.
