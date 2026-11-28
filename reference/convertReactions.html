@@ -64,7 +64,16 @@ chosen simulation tool, ready to simulate.</p>
 
 <dt id="arg-format">format<a class="anchor" aria-label="anchor" href="#arg-format"></a></dt>
 <dd><p>output code format, one of 'R'/'deSolve' (default), 'mrgsolve',
-'nlmixr2' (or 'rxode2'), 'MATLAB', 'Julia' or 'ubiquity'.  An unrecognised format is an error.</p></dd>
+'nlmixr2' (or 'rxode2'), 'MATLAB', 'Julia', 'ubiquity', or 'R-reactions'
+(/'deSolve-reactions').  An unrecognised format is an error.</p>
+<p><code>'R-reactions'</code> writes the same deSolve model as <code>'R'</code>, but with the
+reactions kept as data: <code>r2sbml_reactions</code> lists each reaction's equation and
+rate law (as an unevaluated expression), <code>r2sbml_S</code> is the stoichiometry
+matrix, and <code>massBalances()</code> assembles the right-hand side from them, so a
+reader can rebuild it after editing a rate or a parameter. It integrates to
+the same trajectory as <code>'R'</code>. Algebraic-rule (DAE) models, rule-set
+stoichiometries and a reaction id used as a rate in other math are not
+supported in this format; use <code>'R'</code> for those.</p></dd>
 
 </dl></div>
     <div class="section level2">

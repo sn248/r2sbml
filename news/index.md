@@ -2,6 +2,17 @@
 
 ## r2sbml (development version)
 
+- [`convertReactions()`](https://sn248.github.io/r2sbml/reference/convertReactions.md)
+  gains a `"R-reactions"` format (alias `"deSolve-reactions"`). It
+  writes the same deSolve model as `"R"` but keeps the reactions as data
+  – `r2sbml_reactions` lists each reaction’s equation and rate law as an
+  unevaluated expression, `r2sbml_S` is the stoichiometry matrix, and
+  `massBalances()` assembles the right-hand side from them, so a reader
+  can rebuild it after editing a rate or a parameter. It integrates to
+  the same trajectory as `"R"`. Algebraic-rule (DAE) models, rule-set
+  stoichiometries and a reaction id used as a rate in other math are not
+  supported in this format.
+
 - Models can now gain components, not only have existing ones edited.
   [`addParameter()`](https://sn248.github.io/r2sbml/reference/addComponent.md),
   [`addCompartment()`](https://sn248.github.io/r2sbml/reference/addComponent.md)

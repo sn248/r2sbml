@@ -267,7 +267,7 @@ convertReactions(sbml_file, tempfile(), format = "fortran")
 #> Conversion completed.
 #> Number of ODEs - 4
 #> Error:
-#> ! Unknown format 'fortran'. Use one of 'R'/'deSolve', 'mrgsolve', 'nlmixr2'/'rxode2', 'MATLAB', 'Julia' or 'ubiquity'.
+#> ! Unknown format 'fortran'. Use one of 'R'/'deSolve', 'mrgsolve', 'nlmixr2'/'rxode2', 'MATLAB', 'Julia', 'ubiquity' or 'R-reactions'.
 ```
 
 ### What happens before anything is written
@@ -509,7 +509,7 @@ convertReactions(sbml_file, out_m, format = "MATLAB")
 cat(readLines(out_m), sep = "\n")
 #> % Automatically generated MATLAB model file by r2sbml
 #> %
-#> % Save as file2d557a86b34d.m, then solve with:  [t, y] = file2d557a86b34d();
+#> % Save as file27f35b45812f.m, then solve with:  [t, y] = file27f35b45812f();
 #> % Columns of y are, in order: E, S, P, ES
 #> %
 #> % Model Summary
@@ -519,7 +519,7 @@ cat(readLines(out_m), sep = "\n")
 #> %               rules: 4
 #> %              events: 0
 #> 
-#> function [t, y] = file2d557a86b34d(tspan, y0)
+#> function [t, y] = file27f35b45812f(tspan, y0)
 #> 
 #>     if nargin < 1 || isempty(tspan)
 #>         tspan = [0 10];
@@ -678,6 +678,38 @@ Parameter bounds are written `-inf inf` rather than the `eps inf` you
 may have seen in hand-written ubiquity systems: an SBML value may
 legitimately be zero or negative, and a lower bound above the value
 would be inconsistent. They matter only for estimation.
+
+### Reactions as data
+
+The `"R"` output copies each rate law into the ODEs, so the reactions
+cannot be recovered from the file. The `"R-reactions"` format keeps them
+as data instead: `r2sbml_reactions` holds each reaction’s equation and
+rate law (an unevaluated expression), `r2sbml_S` is the stoichiometry
+matrix, and `massBalances()` rebuilds the right-hand side from them, so
+editing a rate or a parameter and re-solving changes the dynamics.
+
+``` r
+
+out_rd <- tempfile(fileext = ".R")
+convertReactions(sbml_file, out_rd, format = "R-reactions")
+#> Conversion completed.
+#> Number of reactions - 2
+env <- new.env()
+source(out_rd, local = env)
+env$r2sbml_reactions$veq$rate   # the veq rate law, as data
+#> comp * (veq_kon * E * S - veq_koff * ES)
+env$r2sbml_S                    # stoichiometry: states (rows) x reactions
+#>    veq vcat
+#> E   -1    1
+#> S   -1    0
+#> P    0    1
+#> ES   1   -1
+```
+
+It integrates to the same trajectory as `"R"`. Models with algebraic
+rules (a DAE), a stoichiometry set by a rule, or a reaction id used as a
+rate in other math are not supported in this format, which asks for
+`"R"` instead.
 
 ## Model features that change the shape of the output
 
