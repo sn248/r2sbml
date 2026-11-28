@@ -310,6 +310,28 @@ seen in hand-written ubiquity systems: an SBML value may legitimately be zero or
 negative, and a lower bound above the value would be inconsistent. They matter
 only for estimation.
 
+## Reactions as data
+
+The `"R"` output copies each rate law into the ODEs, so the reactions cannot be
+recovered from the file. The `"R-reactions"` format keeps them as data instead:
+`r2sbml_reactions` holds each reaction's equation and rate law (an unevaluated
+expression), `r2sbml_S` is the stoichiometry matrix, and `massBalances()`
+rebuilds the right-hand side from them, so editing a rate or a parameter and
+re-solving changes the dynamics.
+
+```{r reactions-data}
+out_rd <- tempfile(fileext = ".R")
+convertReactions(sbml_file, out_rd, format = "R-reactions")
+env <- new.env()
+source(out_rd, local = env)
+env$r2sbml_reactions$veq$rate   # the veq rate law, as data
+env$r2sbml_S                    # stoichiometry: states (rows) x reactions
+```
+
+It integrates to the same trajectory as `"R"`. Models with algebraic rules (a
+DAE), a stoichiometry set by a rule, or a reaction id used as a rate in other
+math are not supported in this format, which asks for `"R"` instead.
+
 # Model features that change the shape of the output
 
 ## Assignment rules
