@@ -31,7 +31,7 @@ CI (`.github/workflows/R-CMD-check.yaml`) runs `R CMD check --as-cran` on Linux/
 
 ### Vignettes
 
-Two, in `vignettes/`: `r2sbml.Rmd` (how to use the package) and `limitations.Rmd` (what it does not do). Both evaluate their code live, so every output shown is generated at build time and cannot drift from the implementation — that is deliberate, and the reason to prefer a live chunk over a pasted transcript when adding to them.
+Three, in `vignettes/`, prefixed `v0N-` so they build and list in reading order — CRAN and `inst/doc` order vignettes alphabetically by file name, so the prefix is the only lever on it, and it is also why `_pkgdown.yml`'s `articles` contents and every `vignette("v0N-...")` cross-reference carry the prefix. (Renaming the intro away from `r2sbml.Rmd` costs pkgdown's automatic "Get started" navbar entry; the intro is now a normal first article instead.) `v01-r2sbml.Rmd` (how to use the package), `v02-editing.Rmd` (editing a loaded model and writing it back as SBML) and `v03-limitations.Rmd` (what it does not do). All evaluate their code live, so every output shown is generated at build time and cannot drift from the implementation — that is deliberate, and the reason to prefer a live chunk over a pasted transcript when adding to them.
 
 Chunks needing deSolve are gated on `has_desolve <- requireNamespace("deSolve", quietly = TRUE)` via `eval = has_desolve`, since deSolve is only a `Suggests`. Verify that path by rendering with the user library redirected away from it — `R_LIBS_USER=<lib-without-deSolve>`, not `R_LIBS`, which prepends rather than replaces.
 

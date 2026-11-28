@@ -8,13 +8,19 @@ R_ARCH_BIN=$1
 ## the compiler and the real one is pushed into the flags, where it fails as
 ## "ccache: invalid option -- 'D'".  peel_launcher splits the launcher(s) off
 ## into LAUNCHER, as a cmake list, and leaves the rest in PEELED.
+##
+## The patterns match a wrapper around a launcher too (a basename beginning
+## with the launcher's name, e.g. "ccache-throttled", a ccache that limits
+## concurrency), since it forwards to the real launcher and works the same way
+## as a cmake COMPILER_LAUNCHER.  No real compiler's name begins with any of
+## these, so the trailing "*" cannot swallow one.
 peel_launcher() {
     LAUNCHER=""
     PEELED="$1"
     while :; do
         _first=`echo "$PEELED" | cut -d' ' -f1`
         case `basename "$_first" 2>/dev/null` in
-            ccache|sccache|distcc|icecc|buildcache)
+            ccache*|sccache*|distcc*|icecc*|buildcache*)
                 LAUNCHER="${LAUNCHER:+${LAUNCHER};}${_first}"
                 PEELED=`echo "$PEELED" | cut -s -d' ' -f2-` ;;
             *) break ;;

@@ -19,7 +19,7 @@ This vignette is the honest inventory: what `r2sbml` does not do, what it does
 only partially, and — the part that matters most in practice — **which of those
 gaps announce themselves and which do not**.
 
-Read `vignette("r2sbml", package = "r2sbml")` first for how the package is meant
+Read `vignette("v01-r2sbml", package = "r2sbml")` first for how the package is meant
 to be used.
 
 ```{r library}

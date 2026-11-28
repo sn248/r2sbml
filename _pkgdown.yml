@@ -23,8 +23,9 @@ articles:
 - title: Articles
   navbar: ~
   contents:
-  - r2sbml
-  - limitations
+  - v01-r2sbml
+  - v02-editing
+  - v03-limitations
 reference:
 - title: Reading a model
   desc: |
