@@ -1,8 +1,9 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://sn248.github.io/r2sbml/404.html</loc></url>
 <url><loc>https://sn248.github.io/r2sbml/articles/index.html</loc></url>
-<url><loc>https://sn248.github.io/r2sbml/articles/limitations.html</loc></url>
-<url><loc>https://sn248.github.io/r2sbml/articles/r2sbml.html</loc></url>
+<url><loc>https://sn248.github.io/r2sbml/articles/v01-r2sbml.html</loc></url>
+<url><loc>https://sn248.github.io/r2sbml/articles/v02-editing.html</loc></url>
+<url><loc>https://sn248.github.io/r2sbml/articles/v03-limitations.html</loc></url>
 <url><loc>https://sn248.github.io/r2sbml/authors.html</loc></url>
 <url><loc>https://sn248.github.io/r2sbml/index.html</loc></url>
 <url><loc>https://sn248.github.io/r2sbml/news/index.html</loc></url>

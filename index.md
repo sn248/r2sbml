@@ -68,17 +68,18 @@ remotes::install_github("sn248/r2sbml", build_vignettes = TRUE)
 
 ## Documentation
 
-Two vignettes cover the package in detail:
+Three vignettes cover the package in detail:
 
 ``` r
 
-vignette("r2sbml", package = "r2sbml")      # how to use it, worked end to end
-vignette("limitations", package = "r2sbml") # what it does not do, and why
+vignette("v01-r2sbml", package = "r2sbml")      # how to use it, worked end to end
+vignette("v02-editing", package = "r2sbml")     # edit a model and save it as SBML
+vignette("v03-limitations", package = "r2sbml") # what it does not do, and why
 ```
 
-The second is worth reading before trusting generated code on a model
-you did not write: it lists which limitations raise a warning and which
-are silent.
+The last is worth reading before trusting generated code on a model you
+did not write: it lists which limitations raise a warning and which are
+silent.
 
 ## Reading a model
 

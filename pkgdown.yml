@@ -2,9 +2,10 @@ pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
-  limitations: limitations.html
-  r2sbml: r2sbml.html
-last_built: 2026-11-28T05:06Z
+  v01-r2sbml: v01-r2sbml.html
+  v02-editing: v02-editing.html
+  v03-limitations: v03-limitations.html
+last_built: 2026-11-28T15:17Z
 urls:
   reference: https://sn248.github.io/r2sbml/reference
   article: https://sn248.github.io/r2sbml/articles

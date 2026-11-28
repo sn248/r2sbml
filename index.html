@@ -39,12 +39,13 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="articles/r2sbml.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/limitations.html">Limitations and unimplemented behaviour</a></li>
+<li><a class="dropdown-item" href="articles/v01-r2sbml.html">Getting started with r2sbml</a></li>
+    <li><a class="dropdown-item" href="articles/v02-editing.html">Editing a model and saving it as SBML</a></li>
+    <li><a class="dropdown-item" href="articles/v03-limitations.html">Limitations and unimplemented behaviour</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -101,11 +102,12 @@
 <div class="section level2">
 <h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
 </h2>
-<p>Two vignettes cover the package in detail:</p>
+<p>Three vignettes cover the package in detail:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"r2sbml"</span>, package <span class="op">=</span> <span class="st">"r2sbml"</span><span class="op">)</span>      <span class="co"># how to use it, worked end to end</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"limitations"</span>, package <span class="op">=</span> <span class="st">"r2sbml"</span><span class="op">)</span> <span class="co"># what it does not do, and why</span></span></code></pre></div>
-<p>The second is worth reading before trusting generated code on a model you did not write: it lists which limitations raise a warning and which are silent.</p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"v01-r2sbml"</span>, package <span class="op">=</span> <span class="st">"r2sbml"</span><span class="op">)</span>      <span class="co"># how to use it, worked end to end</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"v02-editing"</span>, package <span class="op">=</span> <span class="st">"r2sbml"</span><span class="op">)</span>     <span class="co"># edit a model and save it as SBML</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"v03-limitations"</span>, package <span class="op">=</span> <span class="st">"r2sbml"</span><span class="op">)</span> <span class="co"># what it does not do, and why</span></span></code></pre></div>
+<p>The last is worth reading before trusting generated code on a model you did not write: it lists which limitations raise a warning and which are silent.</p>
 </div>
 <div class="section level2">
 <h2 id="reading-a-model">Reading a model<a class="anchor" aria-label="anchor" href="#reading-a-model"></a>
