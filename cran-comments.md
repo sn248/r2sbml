@@ -1,13 +1,23 @@
 ## Submission
 
-This is a feature release (0.2.0). It adds the ability to edit a loaded model
-and write it back to SBML: `setParameterValue()`, `setCompartmentSize()`,
-`setSpeciesIC()` and `setRateLaw()` change a model in place, `removeReaction()`
-deletes a reaction, `copyModel()` makes an independent copy, and `writeSBML()`
-validates the model and writes it to a file. It also fixes a memory leak in
-`getModel()`, makes `getModel()` refuse a file that contains no model, and lets
-the package build for WebAssembly so it runs in webR. The full list of changes
-is in NEWS.md.
+This is a feature update (0.3.0) to the version on CRAN (0.1.1). It follows
+0.1.1 by a few weeks because it collects a substantial body of new
+functionality; there are no open check problems on 0.1.1.
+
+The main additions, all documented in NEWS.md, are:
+
+* Editing a loaded model and writing it back to SBML: `setParameterValue()`,
+  `setCompartmentSize()`, `setSpeciesIC()`, `setRateLaw()`, `removeReaction()`,
+  `copyModel()` and `writeSBML()`, plus adding and removing components
+  (`addParameter()`, `addCompartment()`, `addSpecies()`, `addReaction()`,
+  `addAssignmentRule()`, `addRateRule()`, and the matching `remove*()`).
+* New query functions `getReactionStoichiometry()` and
+  `getReactionParameters()`, and a `Compartment` column on `getReactionTable()`.
+* A new `convertReactions()` format, `"R-reactions"`, that writes the reactions
+  as data (equation, rate law and a stoichiometry matrix) rather than inlining
+  them into the ODEs.
+* A memory leak in `getModel()` is fixed, `getModel()` now refuses a file with
+  no model, and the package builds for WebAssembly (webR).
 
 ## Test environments
 
@@ -44,7 +54,7 @@ used. The bundled archive is linked by its full path, so no system copy of
 which r2sbml does not use. Its authors and copyright holders are listed in
 `Authors@R` and in `inst/COPYRIGHTS`.
 
-The sanitizer suppression noted in the 0.1.1 submission is still in place:
+The sanitizer suppression noted in earlier submissions is still in place:
 `configure` compiles the sources under `sbml/validator/` with
 `-fno-sanitize=vptr`, because 'libSBML' deliberately applies its
 `SpeciesReference` constraints to `ModifierSpeciesReference` objects by casting

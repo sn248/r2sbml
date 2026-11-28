@@ -8,7 +8,7 @@ otherwise, arising from, out of or in connection with this software or its
 use.
 -->
 
-# r2sbml (development version)
+# r2sbml 0.3.0
 
 * `convertReactions()` gains a `"R-reactions"` format (alias
   `"deSolve-reactions"`). It writes the same deSolve model as `"R"` but keeps
@@ -27,8 +27,6 @@ use.
   `removeRule()` remove components other than reactions, each refusing while
   remaining math or structure still references the component. Every adder
   validates before it mutates, so a rejected edit leaves the model unchanged.
-
-# r2sbml 0.2.0
 
 * New functions expose a reaction's structure, not only its rate law.
   `getReactionStoichiometry()` returns the reactants, products and modifiers of
