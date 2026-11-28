@@ -184,6 +184,159 @@ removeReaction <- function(input_model, id) {
     invisible(.Call(`_r2sbml_removeReaction`, input_model, id))
 }
 
+#'Add a component to a model
+#'
+#'Add a parameter, compartment or species to a loaded model, in place. The new
+#'component needs an id that is a valid SBML id and not already used in the
+#'model.
+#'
+#'As with the setters the model changes in place; use [copyModel()] first to
+#'keep the original, and see [editModel]. A new species names the compartment
+#'it lives in, which must already exist. `writeSBML()` runs the full
+#'consistency checks, so a model an edit leaves inconsistent is reported there.
+#'@param input_model a model pointer from `getModel()`
+#'@param id the id of the new component
+#'@param value a parameter's value; `NULL` (the default) or `NA` leaves it unset
+#'@param size a compartment's size; `NULL` or `NA` leaves it unset
+#'@param spatialDimensions a compartment's spatial dimensions (default 3)
+#'@param compartment the id of the compartment a new species lives in
+#'@param initial a species' initial value; `NULL` or `NA` leaves it unset
+#'@param as whether a species' `initial` is an `"amount"` or a `"concentration"`
+#'@param hasOnlySubstanceUnits whether the species is measured as an amount
+#'@param boundaryCondition whether the species is a boundary species
+#'@param constant whether the component is constant (species default `FALSE`,
+#'  parameter and compartment default `TRUE`)
+#'@return the model pointer, invisibly, so calls can be chained
+#'@examples
+#'sbml_file <- system.file("examples", "sbmlsimple.xml", package = "r2sbml")
+#'model <- getModel(sbml_file)
+#'addParameter(model, "kdeg", 0.1)
+#'addCompartment(model, "cell", 1)
+#'addSpecies(model, "P2", "comp", 0, as = "concentration")
+#'getParameterTable(model)
+#'@name addComponent
+#'@rdname addComponent
+addParameter <- function(input_model, id, value = NULL, constant = TRUE) {
+    invisible(.Call(`_r2sbml_addParameter`, input_model, id, value, constant))
+}
+
+#'@rdname addComponent
+addCompartment <- function(input_model, id, size = NULL, spatialDimensions = 3, constant = TRUE) {
+    invisible(.Call(`_r2sbml_addCompartment`, input_model, id, size, spatialDimensions, constant))
+}
+
+#'@rdname addComponent
+addSpecies <- function(input_model, id, compartment, initial = NULL, as = "amount", hasOnlySubstanceUnits = FALSE, boundaryCondition = FALSE, constant = FALSE) {
+    invisible(.Call(`_r2sbml_addSpecies`, input_model, id, compartment, initial, as, hasOnlySubstanceUnits, boundaryCondition, constant))
+}
+
+#'Add a reaction
+#'
+#'Add a reaction to a loaded model, in place, with its reactants, products,
+#'modifiers and (optionally) a rate law.
+#'
+#'`reactants` and `products` are named numeric vectors mapping a species id to
+#'its stoichiometry, e.g. `c(E = 1, S = 1)`; `modifiers` is a character vector
+#'of species ids. Every species named must already be in the model (add it
+#'first with [addSpecies()]). `rateLaw` is an infix formula in the same Level 3
+#'syntax [setRateLaw()] takes, over the model's compartments, species,
+#'parameters and reactions; local parameters are not added here, so name global
+#'parameters (add them with [addParameter()]). Anything unresolved, or an
+#'unknown species, is an error and the model is left unchanged.
+#'@param input_model a model pointer from `getModel()`
+#'@param id the id of the new reaction
+#'@param reactants a named numeric vector of reactant stoichiometries, or `NULL`
+#'@param products a named numeric vector of product stoichiometries, or `NULL`
+#'@param modifiers a character vector of modifier species ids, or `NULL`
+#'@param rateLaw the rate law, a single string; `NULL` adds no kinetic law
+#'@param reversible whether the reaction is reversible (default `FALSE`)
+#'@return the model pointer, invisibly, so calls can be chained
+#'@examples
+#'sbml_file <- system.file("examples", "sbmlsimple.xml", package = "r2sbml")
+#'model <- getModel(sbml_file)
+#'addParameter(model, "kdeg", 0.1)
+#'addReaction(model, "deg", reactants = c(P = 1), rateLaw = "comp * kdeg * P")
+#'getReactionTable(model)
+#'getReactionStoichiometry(model)
+addReaction <- function(input_model, id, reactants = NULL, products = NULL, modifiers = NULL, rateLaw = NULL, reversible = FALSE) {
+    invisible(.Call(`_r2sbml_addReaction`, input_model, id, reactants, products, modifiers, rateLaw, reversible))
+}
+
+#'Add a rule
+#'
+#'Add an assignment rule (the variable equals the formula at all times) or a
+#'rate rule (the formula is the variable's time derivative) to a loaded model,
+#'in place.
+#'
+#'`variable` must be a non-constant species, compartment, parameter or species
+#'reference the model already has, and not already set by another rule. The
+#'`formula` is an infix formula in the same Level 3 syntax [setRateLaw()]
+#'takes; an unresolved name is an error and the model is left unchanged. To
+#'start from a fresh parameter, add it with `addParameter(model, id,
+#'constant = FALSE)` first.
+#'@param input_model a model pointer from `getModel()`
+#'@param variable the id the rule sets
+#'@param formula the rule's math, a single string
+#'@return the model pointer, invisibly, so calls can be chained
+#'@examples
+#'sbml_file <- system.file("examples", "sbmlsimple.xml", package = "r2sbml")
+#'model <- getModel(sbml_file)
+#'addParameter(model, "Etot", constant = FALSE)
+#'addAssignmentRule(model, "Etot", "E + ES")
+#'getRuleMath(model)
+#'@name addRule
+#'@rdname addRule
+addAssignmentRule <- function(input_model, variable, formula) {
+    invisible(.Call(`_r2sbml_addAssignmentRule`, input_model, variable, formula))
+}
+
+#'@rdname addRule
+addRateRule <- function(input_model, variable, formula) {
+    invisible(.Call(`_r2sbml_addRateRule`, input_model, variable, formula))
+}
+
+#'Remove a component
+#'
+#'Remove a parameter, species, compartment or rule from a loaded model, in
+#'place. To remove a reaction, use [removeReaction()].
+#'
+#'Removal of a parameter, species or compartment is refused, and the model left
+#'unchanged, while something that stays behind still uses it: math that reads
+#'the id, a conversion factor pointing at a parameter, a reaction whose species
+#'references a removed species, or a species or reaction in a removed
+#'compartment. The error lists what uses it. `removeRule()` takes the
+#'`variable` an assignment or rate rule sets and removes that rule; the
+#'variable then keeps its declared value.
+#'@param input_model a model pointer from `getModel()`
+#'@param id the id of the parameter, species or compartment to remove
+#'@param variable the variable whose rule to remove
+#'@return the model pointer, invisibly, so calls can be chained
+#'@examples
+#'sbml_file <- system.file("examples", "sbmlsimple.xml", package = "r2sbml")
+#'model <- getModel(sbml_file)
+#'addParameter(model, "tmp", 1)
+#'removeParameter(model, "tmp")
+#'@name removeComponent
+#'@rdname removeComponent
+removeParameter <- function(input_model, id) {
+    invisible(.Call(`_r2sbml_removeParameter`, input_model, id))
+}
+
+#'@rdname removeComponent
+removeSpecies <- function(input_model, id) {
+    invisible(.Call(`_r2sbml_removeSpecies`, input_model, id))
+}
+
+#'@rdname removeComponent
+removeCompartment <- function(input_model, id) {
+    invisible(.Call(`_r2sbml_removeCompartment`, input_model, id))
+}
+
+#'@rdname removeComponent
+removeRule <- function(input_model, variable) {
+    invisible(.Call(`_r2sbml_removeRule`, input_model, variable))
+}
+
 #'Print the rules of a model
 #'
 #'Prints each rule as infix math; an algebraic rule is printed as `f = 0`.

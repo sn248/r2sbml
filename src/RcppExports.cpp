@@ -120,6 +120,144 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// addParameter
+SEXP addParameter(SEXP input_model, std::string id, SEXP value, bool constant);
+RcppExport SEXP _r2sbml_addParameter(SEXP input_modelSEXP, SEXP idSEXP, SEXP valueSEXP, SEXP constantSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type input_model(input_modelSEXP);
+    Rcpp::traits::input_parameter< std::string >::type id(idSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type value(valueSEXP);
+    Rcpp::traits::input_parameter< bool >::type constant(constantSEXP);
+    rcpp_result_gen = Rcpp::wrap(addParameter(input_model, id, value, constant));
+    return rcpp_result_gen;
+END_RCPP
+}
+// addCompartment
+SEXP addCompartment(SEXP input_model, std::string id, SEXP size, double spatialDimensions, bool constant);
+RcppExport SEXP _r2sbml_addCompartment(SEXP input_modelSEXP, SEXP idSEXP, SEXP sizeSEXP, SEXP spatialDimensionsSEXP, SEXP constantSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type input_model(input_modelSEXP);
+    Rcpp::traits::input_parameter< std::string >::type id(idSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type size(sizeSEXP);
+    Rcpp::traits::input_parameter< double >::type spatialDimensions(spatialDimensionsSEXP);
+    Rcpp::traits::input_parameter< bool >::type constant(constantSEXP);
+    rcpp_result_gen = Rcpp::wrap(addCompartment(input_model, id, size, spatialDimensions, constant));
+    return rcpp_result_gen;
+END_RCPP
+}
+// addSpecies
+SEXP addSpecies(SEXP input_model, std::string id, std::string compartment, SEXP initial, std::string as, bool hasOnlySubstanceUnits, bool boundaryCondition, bool constant);
+RcppExport SEXP _r2sbml_addSpecies(SEXP input_modelSEXP, SEXP idSEXP, SEXP compartmentSEXP, SEXP initialSEXP, SEXP asSEXP, SEXP hasOnlySubstanceUnitsSEXP, SEXP boundaryConditionSEXP, SEXP constantSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type input_model(input_modelSEXP);
+    Rcpp::traits::input_parameter< std::string >::type id(idSEXP);
+    Rcpp::traits::input_parameter< std::string >::type compartment(compartmentSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type initial(initialSEXP);
+    Rcpp::traits::input_parameter< std::string >::type as(asSEXP);
+    Rcpp::traits::input_parameter< bool >::type hasOnlySubstanceUnits(hasOnlySubstanceUnitsSEXP);
+    Rcpp::traits::input_parameter< bool >::type boundaryCondition(boundaryConditionSEXP);
+    Rcpp::traits::input_parameter< bool >::type constant(constantSEXP);
+    rcpp_result_gen = Rcpp::wrap(addSpecies(input_model, id, compartment, initial, as, hasOnlySubstanceUnits, boundaryCondition, constant));
+    return rcpp_result_gen;
+END_RCPP
+}
+// addReaction
+SEXP addReaction(SEXP input_model, std::string id, Rcpp::Nullable<Rcpp::NumericVector> reactants, Rcpp::Nullable<Rcpp::NumericVector> products, Rcpp::Nullable<Rcpp::CharacterVector> modifiers, SEXP rateLaw, bool reversible);
+RcppExport SEXP _r2sbml_addReaction(SEXP input_modelSEXP, SEXP idSEXP, SEXP reactantsSEXP, SEXP productsSEXP, SEXP modifiersSEXP, SEXP rateLawSEXP, SEXP reversibleSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type input_model(input_modelSEXP);
+    Rcpp::traits::input_parameter< std::string >::type id(idSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type reactants(reactantsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type products(productsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::CharacterVector> >::type modifiers(modifiersSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type rateLaw(rateLawSEXP);
+    Rcpp::traits::input_parameter< bool >::type reversible(reversibleSEXP);
+    rcpp_result_gen = Rcpp::wrap(addReaction(input_model, id, reactants, products, modifiers, rateLaw, reversible));
+    return rcpp_result_gen;
+END_RCPP
+}
+// addAssignmentRule
+SEXP addAssignmentRule(SEXP input_model, std::string variable, SEXP formula);
+RcppExport SEXP _r2sbml_addAssignmentRule(SEXP input_modelSEXP, SEXP variableSEXP, SEXP formulaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type input_model(input_modelSEXP);
+    Rcpp::traits::input_parameter< std::string >::type variable(variableSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type formula(formulaSEXP);
+    rcpp_result_gen = Rcpp::wrap(addAssignmentRule(input_model, variable, formula));
+    return rcpp_result_gen;
+END_RCPP
+}
+// addRateRule
+SEXP addRateRule(SEXP input_model, std::string variable, SEXP formula);
+RcppExport SEXP _r2sbml_addRateRule(SEXP input_modelSEXP, SEXP variableSEXP, SEXP formulaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type input_model(input_modelSEXP);
+    Rcpp::traits::input_parameter< std::string >::type variable(variableSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type formula(formulaSEXP);
+    rcpp_result_gen = Rcpp::wrap(addRateRule(input_model, variable, formula));
+    return rcpp_result_gen;
+END_RCPP
+}
+// removeParameter
+SEXP removeParameter(SEXP input_model, std::string id);
+RcppExport SEXP _r2sbml_removeParameter(SEXP input_modelSEXP, SEXP idSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type input_model(input_modelSEXP);
+    Rcpp::traits::input_parameter< std::string >::type id(idSEXP);
+    rcpp_result_gen = Rcpp::wrap(removeParameter(input_model, id));
+    return rcpp_result_gen;
+END_RCPP
+}
+// removeSpecies
+SEXP removeSpecies(SEXP input_model, std::string id);
+RcppExport SEXP _r2sbml_removeSpecies(SEXP input_modelSEXP, SEXP idSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type input_model(input_modelSEXP);
+    Rcpp::traits::input_parameter< std::string >::type id(idSEXP);
+    rcpp_result_gen = Rcpp::wrap(removeSpecies(input_model, id));
+    return rcpp_result_gen;
+END_RCPP
+}
+// removeCompartment
+SEXP removeCompartment(SEXP input_model, std::string id);
+RcppExport SEXP _r2sbml_removeCompartment(SEXP input_modelSEXP, SEXP idSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type input_model(input_modelSEXP);
+    Rcpp::traits::input_parameter< std::string >::type id(idSEXP);
+    rcpp_result_gen = Rcpp::wrap(removeCompartment(input_model, id));
+    return rcpp_result_gen;
+END_RCPP
+}
+// removeRule
+SEXP removeRule(SEXP input_model, std::string variable);
+RcppExport SEXP _r2sbml_removeRule(SEXP input_modelSEXP, SEXP variableSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type input_model(input_modelSEXP);
+    Rcpp::traits::input_parameter< std::string >::type variable(variableSEXP);
+    rcpp_result_gen = Rcpp::wrap(removeRule(input_model, variable));
+    return rcpp_result_gen;
+END_RCPP
+}
 // getRuleMath
 int getRuleMath(SEXP input_model);
 RcppExport SEXP _r2sbml_getRuleMath(SEXP input_modelSEXP) {
@@ -307,6 +445,16 @@ static const R_CallMethodDef CallEntries[] = {
     {"_r2sbml_setSpeciesIC", (DL_FUNC) &_r2sbml_setSpeciesIC, 4},
     {"_r2sbml_setRateLaw", (DL_FUNC) &_r2sbml_setRateLaw, 3},
     {"_r2sbml_removeReaction", (DL_FUNC) &_r2sbml_removeReaction, 2},
+    {"_r2sbml_addParameter", (DL_FUNC) &_r2sbml_addParameter, 4},
+    {"_r2sbml_addCompartment", (DL_FUNC) &_r2sbml_addCompartment, 5},
+    {"_r2sbml_addSpecies", (DL_FUNC) &_r2sbml_addSpecies, 8},
+    {"_r2sbml_addReaction", (DL_FUNC) &_r2sbml_addReaction, 7},
+    {"_r2sbml_addAssignmentRule", (DL_FUNC) &_r2sbml_addAssignmentRule, 3},
+    {"_r2sbml_addRateRule", (DL_FUNC) &_r2sbml_addRateRule, 3},
+    {"_r2sbml_removeParameter", (DL_FUNC) &_r2sbml_removeParameter, 2},
+    {"_r2sbml_removeSpecies", (DL_FUNC) &_r2sbml_removeSpecies, 2},
+    {"_r2sbml_removeCompartment", (DL_FUNC) &_r2sbml_removeCompartment, 2},
+    {"_r2sbml_removeRule", (DL_FUNC) &_r2sbml_removeRule, 2},
     {"_r2sbml_getRuleMath", (DL_FUNC) &_r2sbml_getRuleMath, 1},
     {"_r2sbml_getReactionMath", (DL_FUNC) &_r2sbml_getReactionMath, 1},
     {"_r2sbml_getFunctionDefinition", (DL_FUNC) &_r2sbml_getFunctionDefinition, 1},

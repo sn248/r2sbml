@@ -65,7 +65,11 @@ reference:
   contents:
   - editModel
   - setRateLaw
+  - addComponent
+  - addReaction
+  - addRule
   - removeReaction
+  - removeComponent
   - copyModel
 - title: Writing a model
   desc: |

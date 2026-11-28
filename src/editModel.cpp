@@ -7,10 +7,11 @@
 // use.
 
 /* Editing a loaded model in place: parameter values, compartment sizes,
- * species initial values and rate laws, and removing reactions.  Each
- * function returns the model pointer invisibly, so calls chain, and mutates
- * the document the pointer owns -- every R variable holding the same pointer
- * sees the change.
+ * species initial values and rate laws; adding parameters, compartments,
+ * species, reactions and rules; and removing reactions and other components.
+ * Each function returns the model pointer invisibly, so calls chain, and
+ * mutates the document the pointer owns -- every R variable holding the same
+ * pointer sees the change.
  */
 
 #include <Rcpp.h>
@@ -390,5 +391,484 @@ SEXP removeReaction(SEXP input_model, std::string id) {
   std::unique_ptr<Reaction> removed(model->removeReaction(id));
   if (removed.get() == NULL)
     Rcpp::stop("Could not remove reaction '" + id + "'.");
+  return input_model;
+}
+
+// ---------------------------------------------------------------------------
+// Adding components, and removing ones other than reactions.
+//
+// Each add builds the component on the stack and hands a copy to libSBML's
+// addX(), so a refused id or formula leaves the model untouched -- the same
+// "validate first, mutate last" rule the setters follow.  Each remove reuses
+// usesOf() to refuse while remaining math reads the id, and adds the
+// structural references usesOf() does not cover (a species in a compartment,
+// a reaction's species references).  writeSBML()'s full consistency check is
+// the backstop for subtler invalidity.
+// ---------------------------------------------------------------------------
+
+// True if `id` is already an SId of a compartment, species, parameter,
+// reaction, function definition, event or species reference.  (Unit
+// definitions and local parameters are in separate namespaces.)
+static bool idInUse(const Model* model, const std::string& id) {
+  return model->getCompartment(id) != NULL || model->getSpecies(id) != NULL ||
+         model->getParameter(id) != NULL || model->getReaction(id) != NULL ||
+         model->getFunctionDefinition(id) != NULL ||
+         model->getEvent(id) != NULL ||
+         model->getSpeciesReference(id) != NULL ||
+         model->getModifierSpeciesReference(id) != NULL;
+}
+
+static void requireFreshId(const Model* model, const std::string& id) {
+  if (idInUse(model, id))
+    Rcpp::stop("The id '" + id + "' is already in use in the model.");
+}
+
+// Parse an infix formula against the model and reject any name it cannot
+// resolve, exactly as setRateLaw() does.  Returns a heap ASTNode the caller
+// owns (wrap it in a unique_ptr), or stops with the model unchanged.  `kl`
+// lets a reaction's local parameters resolve; pass NULL for rule math.
+static ASTNode* parseFormulaOrStop(Model* model, SEXP formula,
+                                   const KineticLaw* kl,
+                                   const std::string& what) {
+  if (TYPEOF(formula) != STRSXP || Rf_length(formula) != 1 ||
+      STRING_ELT(formula, 0) == NA_STRING)
+    Rcpp::stop("`formula` must be a single string.");
+  const std::string text = CHAR(STRING_ELT(formula, 0));
+  ASTNode* math = SBML_parseL3FormulaWithModel(text.c_str(), model);
+  if (math == NULL) {
+    char* err = SBML_getLastParseL3Error();
+    const std::string msg = err != NULL ? err : "unknown parse error";
+    free(err);
+    Rcpp::stop("Cannot parse " + what + ": " + msg);
+  }
+  std::vector<std::string> bad;
+  unresolvedNames(math, model, kl, bad);
+  if (!bad.empty()) {
+    delete math;
+    std::string names;
+    for (size_t i = 0; i < bad.size(); i++)
+      names += (i ? ", '" : "'") + bad[i] + "'";
+    Rcpp::stop(what + " names " +
+               (bad.size() == 1 ? "an undefined id: " : "undefined ids: ") +
+               names + ". The model was not changed.");
+  }
+  return math;
+}
+
+static void refuseIfUsed(const std::string& kind, const std::string& id,
+                         const std::vector<std::string>& uses) {
+  if (uses.empty()) return;
+  std::string list;
+  for (size_t i = 0; i < uses.size(); i++)
+    list += (i == 0 ? "" : i + 1 == uses.size() ? " and " : ", ") + uses[i];
+  Rcpp::stop("Cannot remove " + kind + " '" + id + "': " + list +
+             (uses.size() == 1 ? " uses" : " use") +
+             " it. The model was not changed.");
+}
+
+//'Add a component to a model
+//'
+//'Add a parameter, compartment or species to a loaded model, in place. The new
+//'component needs an id that is a valid SBML id and not already used in the
+//'model.
+//'
+//'As with the setters the model changes in place; use [copyModel()] first to
+//'keep the original, and see [editModel]. A new species names the compartment
+//'it lives in, which must already exist. `writeSBML()` runs the full
+//'consistency checks, so a model an edit leaves inconsistent is reported there.
+//'@param input_model a model pointer from `getModel()`
+//'@param id the id of the new component
+//'@param value a parameter's value; `NULL` (the default) or `NA` leaves it unset
+//'@param size a compartment's size; `NULL` or `NA` leaves it unset
+//'@param spatialDimensions a compartment's spatial dimensions (default 3)
+//'@param compartment the id of the compartment a new species lives in
+//'@param initial a species' initial value; `NULL` or `NA` leaves it unset
+//'@param as whether a species' `initial` is an `"amount"` or a `"concentration"`
+//'@param hasOnlySubstanceUnits whether the species is measured as an amount
+//'@param boundaryCondition whether the species is a boundary species
+//'@param constant whether the component is constant (species default `FALSE`,
+//'  parameter and compartment default `TRUE`)
+//'@return the model pointer, invisibly, so calls can be chained
+//'@examples
+//'sbml_file <- system.file("examples", "sbmlsimple.xml", package = "r2sbml")
+//'model <- getModel(sbml_file)
+//'addParameter(model, "kdeg", 0.1)
+//'addCompartment(model, "cell", 1)
+//'addSpecies(model, "P2", "comp", 0, as = "concentration")
+//'getParameterTable(model)
+//'@name addComponent
+//'@rdname addComponent
+// [[Rcpp::export(invisible = true)]]
+SEXP addParameter(SEXP input_model, std::string id, SEXP value = R_NilValue,
+                  bool constant = true) {
+  Model* model = editableModel(input_model);
+  requireFreshId(model, id);
+  Parameter p(model->getSBMLNamespaces());
+  if (p.setId(id) != LIBSBML_OPERATION_SUCCESS)
+    Rcpp::stop("'" + id + "' is not a valid SBML id.");
+  p.setConstant(constant);
+  if (value != R_NilValue) {
+    bool unset; const double v = editValue(value, unset);
+    if (!unset) p.setValue(v);
+  }
+  if (model->addParameter(&p) != LIBSBML_OPERATION_SUCCESS)
+    Rcpp::stop("Could not add parameter '" + id + "'.");
+  return input_model;
+}
+
+//'@rdname addComponent
+// [[Rcpp::export(invisible = true)]]
+SEXP addCompartment(SEXP input_model, std::string id, SEXP size = R_NilValue,
+                    double spatialDimensions = 3, bool constant = true) {
+  Model* model = editableModel(input_model);
+  requireFreshId(model, id);
+  Compartment c(model->getSBMLNamespaces());
+  if (c.setId(id) != LIBSBML_OPERATION_SUCCESS)
+    Rcpp::stop("'" + id + "' is not a valid SBML id.");
+  c.setConstant(constant);
+  c.setSpatialDimensions(spatialDimensions);
+  if (size != R_NilValue) {
+    bool unset; const double v = editValue(size, unset);
+    if (!unset) c.setSize(v);
+  }
+  if (model->addCompartment(&c) != LIBSBML_OPERATION_SUCCESS)
+    Rcpp::stop("Could not add compartment '" + id + "'.");
+  return input_model;
+}
+
+//'@rdname addComponent
+// [[Rcpp::export(invisible = true)]]
+SEXP addSpecies(SEXP input_model, std::string id, std::string compartment,
+                SEXP initial = R_NilValue, std::string as = "amount",
+                bool hasOnlySubstanceUnits = false,
+                bool boundaryCondition = false, bool constant = false) {
+  Model* model = editableModel(input_model);
+  if (as != "amount" && as != "concentration")
+    Rcpp::stop("`as` must be \"amount\" or \"concentration\".");
+  requireFreshId(model, id);
+  if (model->getCompartment(compartment) == NULL)
+    Rcpp::stop("No compartment '" + compartment + "' in the model.");
+  Species s(model->getSBMLNamespaces());
+  if (s.setId(id) != LIBSBML_OPERATION_SUCCESS)
+    Rcpp::stop("'" + id + "' is not a valid SBML id.");
+  s.setCompartment(compartment);
+  s.setHasOnlySubstanceUnits(hasOnlySubstanceUnits);
+  s.setBoundaryCondition(boundaryCondition);
+  s.setConstant(constant);
+  if (initial != R_NilValue) {
+    bool unset; const double v = editValue(initial, unset);
+    if (!unset) {
+      if (as == "amount") s.setInitialAmount(v);
+      else                s.setInitialConcentration(v);
+    }
+  }
+  if (model->addSpecies(&s) != LIBSBML_OPERATION_SUCCESS)
+    Rcpp::stop("Could not add species '" + id + "'.");
+  return input_model;
+}
+
+// A named numeric vector (species id -> stoichiometry) from R, or empty.
+static std::vector<std::pair<std::string, double> >
+namedStoich(Rcpp::Nullable<Rcpp::NumericVector> x, const char* arg) {
+  std::vector<std::pair<std::string, double> > out;
+  if (x.isNull()) return out;
+  Rcpp::NumericVector v(x.get());
+  if (v.size() == 0) return out;
+  SEXP nm = Rf_getAttrib(v, R_NamesSymbol);
+  if (nm == R_NilValue)
+    Rcpp::stop(std::string("`") + arg +
+               "` must be a named numeric vector, e.g. c(S = 1).");
+  Rcpp::CharacterVector names(nm);
+  for (int i = 0; i < v.size(); i++) {
+    const std::string sp = Rcpp::as<std::string>(names[i]);
+    if (sp.empty())
+      Rcpp::stop(std::string("Every entry of `") + arg +
+                 "` needs a species name.");
+    out.push_back(std::make_pair(sp, v[i]));
+  }
+  return out;
+}
+
+//'Add a reaction
+//'
+//'Add a reaction to a loaded model, in place, with its reactants, products,
+//'modifiers and (optionally) a rate law.
+//'
+//'`reactants` and `products` are named numeric vectors mapping a species id to
+//'its stoichiometry, e.g. `c(E = 1, S = 1)`; `modifiers` is a character vector
+//'of species ids. Every species named must already be in the model (add it
+//'first with [addSpecies()]). `rateLaw` is an infix formula in the same Level 3
+//'syntax [setRateLaw()] takes, over the model's compartments, species,
+//'parameters and reactions; local parameters are not added here, so name global
+//'parameters (add them with [addParameter()]). Anything unresolved, or an
+//'unknown species, is an error and the model is left unchanged.
+//'@param input_model a model pointer from `getModel()`
+//'@param id the id of the new reaction
+//'@param reactants a named numeric vector of reactant stoichiometries, or `NULL`
+//'@param products a named numeric vector of product stoichiometries, or `NULL`
+//'@param modifiers a character vector of modifier species ids, or `NULL`
+//'@param rateLaw the rate law, a single string; `NULL` adds no kinetic law
+//'@param reversible whether the reaction is reversible (default `FALSE`)
+//'@return the model pointer, invisibly, so calls can be chained
+//'@examples
+//'sbml_file <- system.file("examples", "sbmlsimple.xml", package = "r2sbml")
+//'model <- getModel(sbml_file)
+//'addParameter(model, "kdeg", 0.1)
+//'addReaction(model, "deg", reactants = c(P = 1), rateLaw = "comp * kdeg * P")
+//'getReactionTable(model)
+//'getReactionStoichiometry(model)
+// [[Rcpp::export(invisible = true)]]
+SEXP addReaction(SEXP input_model, std::string id,
+                 Rcpp::Nullable<Rcpp::NumericVector> reactants = R_NilValue,
+                 Rcpp::Nullable<Rcpp::NumericVector> products = R_NilValue,
+                 Rcpp::Nullable<Rcpp::CharacterVector> modifiers = R_NilValue,
+                 SEXP rateLaw = R_NilValue, bool reversible = false) {
+  Model* model = editableModel(input_model);
+  requireFreshId(model, id);
+
+  const std::vector<std::pair<std::string, double> > rs =
+      namedStoich(reactants, "reactants");
+  const std::vector<std::pair<std::string, double> > ps =
+      namedStoich(products, "products");
+  std::vector<std::string> ms;
+  if (modifiers.isNotNull()) {
+    Rcpp::CharacterVector m(modifiers.get());
+    for (int i = 0; i < m.size(); i++) ms.push_back(Rcpp::as<std::string>(m[i]));
+  }
+
+  // every named species must exist, else refuse with the model unchanged
+  std::vector<std::string> missing;
+  for (size_t i = 0; i < rs.size(); i++)
+    if (model->getSpecies(rs[i].first) == NULL) missing.push_back(rs[i].first);
+  for (size_t i = 0; i < ps.size(); i++)
+    if (model->getSpecies(ps[i].first) == NULL) missing.push_back(ps[i].first);
+  for (size_t i = 0; i < ms.size(); i++)
+    if (model->getSpecies(ms[i]) == NULL) missing.push_back(ms[i]);
+  if (!missing.empty()) {
+    std::string names;
+    for (size_t i = 0; i < missing.size(); i++)
+      names += (i ? ", '" : "'") + missing[i] + "'";
+    Rcpp::stop("Reaction '" + id + "' names " +
+               (missing.size() == 1 ? "a species not in the model: "
+                                    : "species not in the model: ") +
+               names + ". The model was not changed.");
+  }
+
+  Reaction r(model->getSBMLNamespaces());
+  if (r.setId(id) != LIBSBML_OPERATION_SUCCESS)
+    Rcpp::stop("'" + id + "' is not a valid SBML id.");
+  r.setReversible(reversible);
+  for (size_t i = 0; i < rs.size(); i++) {
+    SpeciesReference* sr = r.createReactant();
+    sr->setSpecies(rs[i].first); sr->setStoichiometry(rs[i].second);
+    sr->setConstant(true);
+  }
+  for (size_t i = 0; i < ps.size(); i++) {
+    SpeciesReference* sr = r.createProduct();
+    sr->setSpecies(ps[i].first); sr->setStoichiometry(ps[i].second);
+    sr->setConstant(true);
+  }
+  for (size_t i = 0; i < ms.size(); i++)
+    r.createModifier()->setSpecies(ms[i]);
+
+  if (rateLaw != R_NilValue) {
+    std::unique_ptr<ASTNode> math(parseFormulaOrStop(
+        model, rateLaw, NULL, "the rate law of reaction '" + id + "'"));
+    KineticLaw* kl = r.createKineticLaw();
+    if (kl == NULL || kl->setMath(math.get()) != LIBSBML_OPERATION_SUCCESS)
+      Rcpp::stop("Could not set the rate law of reaction '" + id + "'.");
+  }
+
+  if (model->addReaction(&r) != LIBSBML_OPERATION_SUCCESS)
+    Rcpp::stop("Could not add reaction '" + id + "'.");
+  return input_model;
+}
+
+// A rule's variable must be a non-constant species, compartment, parameter or
+// species reference the model already has, and not already set by another rule.
+static void checkRuleTarget(Model* model, const std::string& variable) {
+  bool found = false, isConst = false;
+  if (Species* s = model->getSpecies(variable)) {
+    found = true; isConst = s->getConstant();
+  } else if (Compartment* c = model->getCompartment(variable)) {
+    found = true; isConst = c->getConstant();
+  } else if (Parameter* p = model->getParameter(variable)) {
+    found = true; isConst = p->getConstant();
+  } else if (SpeciesReference* sr = model->getSpeciesReference(variable)) {
+    found = true; isConst = sr->getConstant();
+  }
+  if (!found)
+    Rcpp::stop("No species, compartment, parameter or species reference '" +
+               variable + "' to attach a rule to.");
+  if (isConst)
+    Rcpp::stop("'" + variable + "' is constant; a rule can only set a "
+               "non-constant variable.");
+  if (model->getRule(variable) != NULL)
+    Rcpp::stop("'" + variable +
+               "' is already set by a rule; a variable can have only one.");
+}
+
+//'Add a rule
+//'
+//'Add an assignment rule (the variable equals the formula at all times) or a
+//'rate rule (the formula is the variable's time derivative) to a loaded model,
+//'in place.
+//'
+//'`variable` must be a non-constant species, compartment, parameter or species
+//'reference the model already has, and not already set by another rule. The
+//'`formula` is an infix formula in the same Level 3 syntax [setRateLaw()]
+//'takes; an unresolved name is an error and the model is left unchanged. To
+//'start from a fresh parameter, add it with `addParameter(model, id,
+//'constant = FALSE)` first.
+//'@param input_model a model pointer from `getModel()`
+//'@param variable the id the rule sets
+//'@param formula the rule's math, a single string
+//'@return the model pointer, invisibly, so calls can be chained
+//'@examples
+//'sbml_file <- system.file("examples", "sbmlsimple.xml", package = "r2sbml")
+//'model <- getModel(sbml_file)
+//'addParameter(model, "Etot", constant = FALSE)
+//'addAssignmentRule(model, "Etot", "E + ES")
+//'getRuleMath(model)
+//'@name addRule
+//'@rdname addRule
+// [[Rcpp::export(invisible = true)]]
+SEXP addAssignmentRule(SEXP input_model, std::string variable, SEXP formula) {
+  Model* model = editableModel(input_model);
+  checkRuleTarget(model, variable);
+  std::unique_ptr<ASTNode> math(parseFormulaOrStop(
+      model, formula, NULL, "the assignment rule for '" + variable + "'"));
+  AssignmentRule rule(model->getSBMLNamespaces());
+  rule.setVariable(variable);
+  if (rule.setMath(math.get()) != LIBSBML_OPERATION_SUCCESS ||
+      model->addRule(&rule) != LIBSBML_OPERATION_SUCCESS)
+    Rcpp::stop("Could not add the assignment rule for '" + variable + "'.");
+  return input_model;
+}
+
+//'@rdname addRule
+// [[Rcpp::export(invisible = true)]]
+SEXP addRateRule(SEXP input_model, std::string variable, SEXP formula) {
+  Model* model = editableModel(input_model);
+  checkRuleTarget(model, variable);
+  std::unique_ptr<ASTNode> math(parseFormulaOrStop(
+      model, formula, NULL, "the rate rule for '" + variable + "'"));
+  RateRule rule(model->getSBMLNamespaces());
+  rule.setVariable(variable);
+  if (rule.setMath(math.get()) != LIBSBML_OPERATION_SUCCESS ||
+      model->addRule(&rule) != LIBSBML_OPERATION_SUCCESS)
+    Rcpp::stop("Could not add the rate rule for '" + variable + "'.");
+  return input_model;
+}
+
+//'Remove a component
+//'
+//'Remove a parameter, species, compartment or rule from a loaded model, in
+//'place. To remove a reaction, use [removeReaction()].
+//'
+//'Removal of a parameter, species or compartment is refused, and the model left
+//'unchanged, while something that stays behind still uses it: math that reads
+//'the id, a conversion factor pointing at a parameter, a reaction whose species
+//'references a removed species, or a species or reaction in a removed
+//'compartment. The error lists what uses it. `removeRule()` takes the
+//'`variable` an assignment or rate rule sets and removes that rule; the
+//'variable then keeps its declared value.
+//'@param input_model a model pointer from `getModel()`
+//'@param id the id of the parameter, species or compartment to remove
+//'@param variable the variable whose rule to remove
+//'@return the model pointer, invisibly, so calls can be chained
+//'@examples
+//'sbml_file <- system.file("examples", "sbmlsimple.xml", package = "r2sbml")
+//'model <- getModel(sbml_file)
+//'addParameter(model, "tmp", 1)
+//'removeParameter(model, "tmp")
+//'@name removeComponent
+//'@rdname removeComponent
+// [[Rcpp::export(invisible = true)]]
+SEXP removeParameter(SEXP input_model, std::string id) {
+  Model* model = editableModel(input_model);
+  if (model->getParameter(id) == NULL)
+    Rcpp::stop("No parameter '" + id + "' in the model.");
+  std::vector<std::string> ids(1, id);
+  std::vector<std::string> uses = usesOf(model, ids, NULL);
+  if (model->isSetConversionFactor() && model->getConversionFactor() == id)
+    addUse(uses, "the model's conversion factor");
+  for (unsigned int i = 0; i < model->getNumSpecies(); i++) {
+    const Species* s = model->getSpecies(i);
+    if (s->isSetConversionFactor() && s->getConversionFactor() == id)
+      addUse(uses, labelOf(s, "species"));
+  }
+  refuseIfUsed("parameter", id, uses);
+  std::unique_ptr<Parameter> removed(model->removeParameter(id));
+  if (removed.get() == NULL)
+    Rcpp::stop("Could not remove parameter '" + id + "'.");
+  return input_model;
+}
+
+//'@rdname removeComponent
+// [[Rcpp::export(invisible = true)]]
+SEXP removeSpecies(SEXP input_model, std::string id) {
+  Model* model = editableModel(input_model);
+  if (model->getSpecies(id) == NULL)
+    Rcpp::stop("No species '" + id + "' in the model.");
+  std::vector<std::string> ids(1, id);
+  std::vector<std::string> uses = usesOf(model, ids, NULL);
+  for (unsigned int i = 0; i < model->getNumReactions(); i++) {
+    const Reaction* rn = model->getReaction(i);
+    bool ref = false;
+    for (unsigned int j = 0; !ref && j < rn->getNumReactants(); j++)
+      ref = rn->getReactant(j)->getSpecies() == id;
+    for (unsigned int j = 0; !ref && j < rn->getNumProducts(); j++)
+      ref = rn->getProduct(j)->getSpecies() == id;
+    for (unsigned int j = 0; !ref && j < rn->getNumModifiers(); j++)
+      ref = rn->getModifier(j)->getSpecies() == id;
+    if (ref) addUse(uses, labelOf(rn, "reaction"));
+  }
+  refuseIfUsed("species", id, uses);
+  std::unique_ptr<Species> removed(model->removeSpecies(id));
+  if (removed.get() == NULL)
+    Rcpp::stop("Could not remove species '" + id + "'.");
+  return input_model;
+}
+
+//'@rdname removeComponent
+// [[Rcpp::export(invisible = true)]]
+SEXP removeCompartment(SEXP input_model, std::string id) {
+  Model* model = editableModel(input_model);
+  if (model->getCompartment(id) == NULL)
+    Rcpp::stop("No compartment '" + id + "' in the model.");
+  std::vector<std::string> ids(1, id);
+  std::vector<std::string> uses = usesOf(model, ids, NULL);
+  for (unsigned int i = 0; i < model->getNumSpecies(); i++) {
+    const Species* s = model->getSpecies(i);
+    if (s->getCompartment() == id) addUse(uses, labelOf(s, "species"));
+  }
+  for (unsigned int i = 0; i < model->getNumReactions(); i++) {
+    const Reaction* rn = model->getReaction(i);
+    if (rn->isSetCompartment() && rn->getCompartment() == id)
+      addUse(uses, labelOf(rn, "reaction"));
+  }
+  for (unsigned int i = 0; i < model->getNumCompartments(); i++) {
+    const Compartment* c = model->getCompartment(i);
+    if (c->isSetOutside() && c->getOutside() == id)
+      addUse(uses, labelOf(c, "compartment"));
+  }
+  refuseIfUsed("compartment", id, uses);
+  std::unique_ptr<Compartment> removed(model->removeCompartment(id));
+  if (removed.get() == NULL)
+    Rcpp::stop("Could not remove compartment '" + id + "'.");
+  return input_model;
+}
+
+//'@rdname removeComponent
+// [[Rcpp::export(invisible = true)]]
+SEXP removeRule(SEXP input_model, std::string variable) {
+  Model* model = editableModel(input_model);
+  if (model->getRule(variable) == NULL)
+    Rcpp::stop("No assignment or rate rule for '" + variable +
+               "' in the model.");
+  std::unique_ptr<Rule> removed(model->removeRule(variable));
+  if (removed.get() == NULL)
+    Rcpp::stop("Could not remove the rule for '" + variable + "'.");
   return input_model;
 }

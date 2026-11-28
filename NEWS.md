@@ -8,6 +8,17 @@ otherwise, arising from, out of or in connection with this software or its
 use.
 -->
 
+# r2sbml (development version)
+
+* Models can now gain components, not only have existing ones edited.
+  `addParameter()`, `addCompartment()` and `addSpecies()` add those components,
+  `addReaction()` adds a reaction from named reactant/product stoichiometries, a
+  modifier list and a rate law, and `addAssignmentRule()` and `addRateRule()`
+  add rules. `removeParameter()`, `removeSpecies()`, `removeCompartment()` and
+  `removeRule()` remove components other than reactions, each refusing while
+  remaining math or structure still references the component. Every adder
+  validates before it mutates, so a rejected edit leaves the model unchanged.
+
 # r2sbml 0.2.0
 
 * New functions expose a reaction's structure, not only its rate law.
