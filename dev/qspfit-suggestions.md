@@ -23,6 +23,28 @@ This needs the reactions as data, not only as ODE code.
 - Some models have no reactions: `sbmlsimple.xml` reports `reactions: 0`
   and is built from rules. Nothing below should change how those convert.
 
+## Status (as of r2sbml 0.2.0)
+
+- **#1 done.** `getReactionStoichiometry()` returns the reactants, products and
+  modifiers of each reaction with their stoichiometries, and
+  `getReactionParameters()` returns the local parameters under the promoted
+  `<reaction>_<parameter>` names (verified to match the generated `parameters`).
+  `getReactionTable()` gained a `Compartment` column.
+- **#3 done** in 0.2.0 (the editing API: `setParameterValue()`,
+  `setCompartmentSize()`, `setSpeciesIC()`, `setRateLaw()`, `removeReaction()`,
+  `copyModel()`, `writeSBML()`). Adding reactions is still unsupported, and
+  there is no reversible on/off toggle (a reaction is removed, not disabled).
+- **#2 deferred** to a follow-up release. It is a second code generator that
+  defines a data contract qspfit builds against, and the clean
+  `massBalances <- S %*% rates` sketch below only holds for amount-based,
+  unit-volume, constant-volume, conversion-factor-free models; concentration
+  species need per-species division by the compartment volume, and conversion
+  factors, non-constant-volume dilution and DAEs add further per-species terms.
+  Design the contract (raw stoichiometry matrix + reaction rates + per-species
+  scale/dilution so qspfit can rebuild `d/dt` after an edit) with qspfit's
+  validator constraints in the loop, and test each example's trajectory against
+  the current output before shipping.
+
 ## Requests, in priority order
 
 1. **Return stoichiometry from `getReactionTable()`.** Add the reactants

@@ -1,4 +1,12 @@
-# r2sbml (development version)
+# r2sbml 0.2.0
+
+* New functions expose a reaction's structure, not only its rate law.
+  `getReactionStoichiometry()` returns the reactants, products and modifiers of
+  every reaction with their stoichiometries, and `getReactionParameters()`
+  returns each reaction's local parameters under the prefixed names
+  (`<reaction>_<parameter>`) that `convertReactions()` gives them, so they match
+  the parameters in generated code. `getReactionTable()` gains a `Compartment`
+  column.
 
 * Models can now be edited and written back to SBML:
   `setParameterValue()`, `setCompartmentSize()`, `setSpeciesIC()` and

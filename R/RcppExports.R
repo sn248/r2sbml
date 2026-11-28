@@ -316,13 +316,60 @@ printSBML <- function(filename) {
 #'Lists each reaction with its rate law written as infix math.
 #'@param input_model input should be an SBML Model
 #'@return a data frame with one row per reaction and columns `Number`, `ID`,
-#'  `Name`, `Reversible` and `RateLaw`
+#'  `Name`, `Reversible`, `Compartment` (the reaction's compartment, `""`
+#'  when unset) and `RateLaw`
+#'@seealso [getReactionStoichiometry()] for the reactants and products of each
+#'  reaction, and [getReactionParameters()] for its local parameters.
 #'@examples
 #'sbml_file <- system.file("examples", "sbmlsimple.xml", package = "r2sbml")
 #'model <- getModel(sbml_file)
 #'getReactionTable(model)
 getReactionTable <- function(input_model) {
     .Call(`_r2sbml_getReactionTable`, input_model)
+}
+
+#'Reactants, products and modifiers of each reaction
+#'
+#'Returns the species references of every reaction as a long (tidy) table, one
+#'row per participating species, so a reaction with two reactants and one
+#'product contributes three rows. This is the structure that `getReactionTable()`
+#'leaves out: it gives the rate law but not which species the reaction consumes
+#'or produces.
+#'@param input_model input should be an SBML Model
+#'@return a data frame with columns `Reaction` (the reaction id), `Species`
+#'  (the species id), `Role` (`"reactant"`, `"product"` or `"modifier"`) and
+#'  `Stoichiometry` (the stoichiometry of a reactant or product, or `NA` for a
+#'  modifier or when the reaction leaves it unset, e.g. because a rule or
+#'  initial assignment sets it)
+#'@seealso [getReactionTable()] and [getReactionParameters()].
+#'@examples
+#'sbml_file <- system.file("examples", "sbmlsimple.xml", package = "r2sbml")
+#'model <- getModel(sbml_file)
+#'getReactionStoichiometry(model)
+getReactionStoichiometry <- function(input_model) {
+    .Call(`_r2sbml_getReactionStoichiometry`, input_model)
+}
+
+#'Local parameters of each reaction
+#'
+#'Returns every reaction's local (kinetic-law) parameters as a long table. The
+#'parameter name carries the reaction id as a prefix, `<reaction>_<parameter>`,
+#'which is the global name `convertReactions()` gives it when it promotes local
+#'parameters, so the names here match the `parameters` in generated simulation
+#'code (e.g. a local `kon` in reaction `veq` is reported as `veq_kon`).
+#'@param input_model input should be an SBML Model
+#'@return a data frame with columns `Reaction` (the reaction id), `Parameter`
+#'  (the prefixed name `<reaction>_<parameter>`), `Local` (the parameter id as
+#'  written inside the kinetic law) and `Value` (`NA` when the parameter leaves
+#'  its value unset). A model whose reactions have no local parameters yields a
+#'  zero-row data frame.
+#'@seealso [getReactionTable()] and [getReactionStoichiometry()].
+#'@examples
+#'sbml_file <- system.file("examples", "sbmlsimple.xml", package = "r2sbml")
+#'model <- getModel(sbml_file)
+#'getReactionParameters(model)
+getReactionParameters <- function(input_model) {
+    .Call(`_r2sbml_getReactionParameters`, input_model)
 }
 
 #'Names of the species in a model

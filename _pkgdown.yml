@@ -38,6 +38,8 @@ reference:
   - getSpeciesTable
   - getParameterTable
   - getReactionTable
+  - getReactionStoichiometry
+  - getReactionParameters
   - getSpeciesNames
   - getSpeciesIC
   - getNumSpecies

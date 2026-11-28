@@ -230,6 +230,28 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// getReactionStoichiometry
+Rcpp::DataFrame getReactionStoichiometry(SEXP input_model);
+RcppExport SEXP _r2sbml_getReactionStoichiometry(SEXP input_modelSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type input_model(input_modelSEXP);
+    rcpp_result_gen = Rcpp::wrap(getReactionStoichiometry(input_model));
+    return rcpp_result_gen;
+END_RCPP
+}
+// getReactionParameters
+Rcpp::DataFrame getReactionParameters(SEXP input_model);
+RcppExport SEXP _r2sbml_getReactionParameters(SEXP input_modelSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type input_model(input_modelSEXP);
+    rcpp_result_gen = Rcpp::wrap(getReactionParameters(input_model));
+    return rcpp_result_gen;
+END_RCPP
+}
 // getSpeciesNames
 Rcpp::StringVector getSpeciesNames(SEXP input_model);
 RcppExport SEXP _r2sbml_getSpeciesNames(SEXP input_modelSEXP) {
@@ -295,6 +317,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_r2sbml_getParameterTable", (DL_FUNC) &_r2sbml_getParameterTable, 1},
     {"_r2sbml_printSBML", (DL_FUNC) &_r2sbml_printSBML, 1},
     {"_r2sbml_getReactionTable", (DL_FUNC) &_r2sbml_getReactionTable, 1},
+    {"_r2sbml_getReactionStoichiometry", (DL_FUNC) &_r2sbml_getReactionStoichiometry, 1},
+    {"_r2sbml_getReactionParameters", (DL_FUNC) &_r2sbml_getReactionParameters, 1},
     {"_r2sbml_getSpeciesNames", (DL_FUNC) &_r2sbml_getSpeciesNames, 1},
     {"_r2sbml_getSpeciesIC", (DL_FUNC) &_r2sbml_getSpeciesIC, 1},
     {"_r2sbml_getSpeciesTable", (DL_FUNC) &_r2sbml_getSpeciesTable, 1},

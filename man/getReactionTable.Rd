@@ -11,7 +11,8 @@ getReactionTable(input_model)
 }
 \value{
 a data frame with one row per reaction and columns \code{Number}, \code{ID},
-\code{Name}, \code{Reversible} and \code{RateLaw}
+\code{Name}, \code{Reversible}, \code{Compartment} (the reaction's compartment, \code{""}
+when unset) and \code{RateLaw}
 }
 \description{
 Lists each reaction with its rate law written as infix math.
@@ -20,4 +21,8 @@ Lists each reaction with its rate law written as infix math.
 sbml_file <- system.file("examples", "sbmlsimple.xml", package = "r2sbml")
 model <- getModel(sbml_file)
 getReactionTable(model)
+}
+\seealso{
+\code{\link[=getReactionStoichiometry]{getReactionStoichiometry()}} for the reactants and products of each
+reaction, and \code{\link[=getReactionParameters]{getReactionParameters()}} for its local parameters.
 }
