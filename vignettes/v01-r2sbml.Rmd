@@ -103,7 +103,7 @@ the model sets, named by species id, and applies **no** unit conversion — unli
 `convertReactions()`, which must divide an amount by the compartment volume
 because the ODE it writes integrates concentrations. `getSpeciesNames()` and
 `getCmtNames()` return the SBML `name` where one is set and fall back to the
-`id` otherwise. See `vignette("limitations", package = "r2sbml")` for both.
+`id` otherwise. See `vignette("v03-limitations", package = "r2sbml")` for both.
 
 ## Functions that print
 
@@ -458,14 +458,22 @@ and the number of ODEs; `getModel()` prints its header. Wrap calls in
 
 **Watch for warnings.** Several model features cannot be expressed in every
 target. Where that is true, `convertReactions()` raises an R warning rather than
-silently emitting code that runs but computes the wrong thing. The next vignette
-lists every such case, and — just as importantly — the cases where no warning is
-raised.
+silently emitting code that runs but computes the wrong thing. The limitations
+vignette lists every such case, and — just as importantly — the cases where no
+warning is raised.
 
 # Where to go next
 
 ```r
-vignette("limitations", package = "r2sbml")
+vignette("v02-editing", package = "r2sbml")
+```
+
+covers changing a loaded model from R — parameter values, compartment sizes,
+species initial values, a reaction's rate law, removing a reaction — and
+writing it back to an SBML file or straight to simulation code.
+
+```r
+vignette("v03-limitations", package = "r2sbml")
 ```
 
 covers what `r2sbml` does not do: unsupported SBML constructs, the per-target
