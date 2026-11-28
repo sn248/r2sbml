@@ -12,7 +12,17 @@ convertReactions(infile, outfile, format = "R")
 \item{outfile}{output file name}
 
 \item{format}{output code format, one of 'R'/'deSolve' (default), 'mrgsolve',
-'nlmixr2' (or 'rxode2'), 'MATLAB', 'Julia' or 'ubiquity'.  An unrecognised format is an error.}
+'nlmixr2' (or 'rxode2'), 'MATLAB', 'Julia', 'ubiquity', or 'R-reactions'
+(/'deSolve-reactions').  An unrecognised format is an error.
+
+\code{'R-reactions'} writes the same deSolve model as \code{'R'}, but with the
+reactions kept as data: \code{r2sbml_reactions} lists each reaction's equation and
+rate law (as an unevaluated expression), \code{r2sbml_S} is the stoichiometry
+matrix, and \code{massBalances()} assembles the right-hand side from them, so a
+reader can rebuild it after editing a rate or a parameter. It integrates to
+the same trajectory as \code{'R'}. Algebraic-rule (DAE) models, rule-set
+stoichiometries and a reaction id used as a rate in other math are not
+supported in this format; use \code{'R'} for those.}
 }
 \value{
 NULL invisibly

@@ -53,6 +53,7 @@
 #include <fstream>
 #include <iostream>
 #include <iomanip>
+#include <sstream>
 #include <cctype>
 #include <vector>
 #include <algorithm>
@@ -73,11 +74,30 @@ using namespace std;
 LIBSBML_CPP_NAMESPACE_USE
 
 int writeFileR(SBMLDocument*, std::string);
+int writeFileRReactions(SBMLDocument*, std::string);
 int writeFileMrgsolve(SBMLDocument*, std::string);
 int writeFileNlmixr2(SBMLDocument*, std::string);
 int writeFileMatlab(SBMLDocument*, std::string);
 int writeFileJulia(SBMLDocument*, std::string);
 int writeFileUbiquity(SBMLDocument*, std::string);
+
+// Run one named libSBML converter on its own fresh ConversionProperties, so no
+// other option (above all replaceReactions) can ride along, and stop on
+// failure the same way the main pipeline does.  The reactions-as-data path
+// uses this to run promoteLocalParameters, expandInitialAssignments and the
+// rest without replacing the reactions.
+static void runConverter(SBMLDocument* document, const char* option,
+                         const char* desc)
+{
+   ConversionProperties props;
+   props.addOption(option, true, desc);
+   if (document->convert(props) != LIBSBML_OPERATION_SUCCESS)
+   {
+     Rcpp::Rcerr << "Unable to perform conversion due to the following:" << std::endl;
+     document->printErrors(Rcpp::Rcerr);
+     Rcpp::stop("Conversion failed.");
+   }
+}
 
 // Starting value for a species, in the units the generated ODE integrates.
 //
@@ -1703,7 +1723,17 @@ static void solveLinearAlgebraicRules(Model* model)
 //'@param infile input SBML file name, or a model from `getModel()`
 //'@param outfile output file name
 //'@param format output code format, one of 'R'/'deSolve' (default), 'mrgsolve',
-//' 'nlmixr2' (or 'rxode2'), 'MATLAB', 'Julia' or 'ubiquity'.  An unrecognised format is an error.
+//' 'nlmixr2' (or 'rxode2'), 'MATLAB', 'Julia', 'ubiquity', or 'R-reactions'
+//' (/'deSolve-reactions').  An unrecognised format is an error.
+//'
+//'`'R-reactions'` writes the same deSolve model as `'R'`, but with the
+//'reactions kept as data: `r2sbml_reactions` lists each reaction's equation and
+//'rate law (as an unevaluated expression), `r2sbml_S` is the stoichiometry
+//'matrix, and `massBalances()` assembles the right-hand side from them, so a
+//'reader can rebuild it after editing a rate or a parameter. It integrates to
+//'the same trajectory as `'R'`. Algebraic-rule (DAE) models, rule-set
+//'stoichiometries and a reaction id used as a rate in other math are not
+//'supported in this format; use `'R'` for those.
 //'@examples
 //'sbml_file <- system.file("examples", "sbmlsimple.xml", package = "r2sbml")
 //'out_file <- tempfile(fileext = ".R")
@@ -1784,6 +1814,31 @@ static void solveLinearAlgebraicRules(Model* model)
      const std::string id = document->getModel()->getSpecies(i)->getIdAttribute();
      const Rule* rr = document->getModel()->getRateRule(id);
      if (rr != NULL && rr->isSetMath()) ownRateRuleSpecies.insert(id);
+   }
+
+   // The reactions-as-data format keeps the reactions and writes them as data
+   // for a downstream tool to rebuild the right-hand side from after an edit;
+   // it runs the converters that do not destroy reactions and skips
+   // replaceReactions and its patches entirely.
+   if (format.compare("R-reactions") == 0 ||
+       format.compare("deSolve-reactions") == 0)
+   {
+     runConverter(document, "promoteLocalParameters",
+                  "Promote Local Parameters to Global");
+     expandNaNInitialAssignments(document->getModel());
+     runConverter(document, "expandInitialAssignments",
+                  "Expanding Initial Assignments");
+     runConverter(document, "expandFunctionDefinitions",
+                  "Expand Function Definitions");
+     solveLinearAlgebraicRules(document->getModel());
+     runConverter(document, "sortRules", "Sort rules by dependency");
+     renameReservedIds(document->getModel(), "R");
+     deriveVolumeRates(document->getModel());
+     Rcpp::Rcout << "Conversion completed." << std::endl;
+     Rcpp::Rcout << "Number of reactions - "
+                 << document->getModel()->getNumReactions() << std::endl;
+     writeFileRReactions(document, outputFile);
+     return;
    }
 
    // Six things replaceReactions gets wrong have to be set up beforehand: see
@@ -1907,7 +1962,8 @@ static void solveLinearAlgebraicRules(Model* model)
       // Without this an unrecognised format quietly leaves an empty file
       // behind, which looks like a successful conversion.
       Rcpp::stop("Unknown format '" + format + "'. Use one of 'R'/'deSolve', "
-                 "'mrgsolve', 'nlmixr2'/'rxode2', 'MATLAB', 'Julia' or 'ubiquity'.");
+                 "'mrgsolve', 'nlmixr2'/'rxode2', 'MATLAB', 'Julia', 'ubiquity' "
+                 "or 'R-reactions'.");
    }
 
    // SBMLWriter writer;
@@ -2306,6 +2362,350 @@ int writeFileR(SBMLDocument* document, std::string outfilename)
    out.close();
    return 0;
 
+}
+
+// --- reactions as data (R / deSolve) ------------------------------------------
+//
+// Unlike the other writers this one runs on a model whose reactions are still
+// present -- convertReactions() takes the reactions-as-data branch, which skips
+// replaceReactions.  The file carries the reactions as data: `r2sbml_reactions`
+// holds each reaction's equation and rate (an unevaluated R expression), and
+// `r2sbml_S` is the stoichiometry matrix (states x reactions).  massBalances()
+// rebuilds the right-hand side from them as
+//
+//     d[S]/dt = cf_S * flux_S / V_S  -  [S] * (dV_S/dt) / V_S,   flux = S %*% rates
+//
+// which equals, species by species, what replaceReactions + speciesDerivative()
+// produce for the ordinary "R" format -- test-convert-reactions-data.R checks
+// the two integrate to the same answer.  The generated names are prefixed
+// `r2sbml_` so they cannot clash with a species or parameter id (a species may
+// well be called `S`).
+//
+// Refused, with a pointer to format = "R": algebraic-rule (DAE) models, a
+// stoichiometry a rule leaves to set, and a reaction id used as a rate in math.
+
+// Every name used in any rule, initial assignment, kinetic law, event or
+// constraint math.
+static void allMathNames(Model* model, std::set<std::string>& names)
+{
+   for (unsigned int i = 0; i < model->getNumRules(); i++)
+     collectNames(model->getRule(i)->getMath(), names);
+   for (unsigned int i = 0; i < model->getNumInitialAssignments(); i++)
+     collectNames(model->getInitialAssignment(i)->getMath(), names);
+   for (unsigned int i = 0; i < model->getNumReactions(); i++)
+   {
+     const KineticLaw* kl = model->getReaction(i)->getKineticLaw();
+     if (kl != NULL && kl->isSetMath()) collectNames(kl->getMath(), names);
+   }
+   for (unsigned int i = 0; i < model->getNumConstraints(); i++)
+     collectNames(model->getConstraint(i)->getMath(), names);
+   for (unsigned int i = 0; i < model->getNumEvents(); i++)
+   {
+     const Event* e = model->getEvent(i);
+     if (e->isSetTrigger()) collectNames(e->getTrigger()->getMath(), names);
+     if (e->isSetDelay()) collectNames(e->getDelay()->getMath(), names);
+     for (unsigned int j = 0; j < e->getNumEventAssignments(); j++)
+       collectNames(e->getEventAssignment(j)->getMath(), names);
+   }
+}
+
+// Stop, model unwritten, on a feature the reactions-as-data format cannot
+// represent faithfully.
+static void requireReactionsDataSupported(Model* model)
+{
+   for (unsigned int i = 0; i < model->getNumRules(); i++)
+     if (model->getRule(i)->isAlgebraic())
+       Rcpp::stop("format \"R-reactions\" does not support algebraic-rule (DAE) "
+                  "models; use format = \"R\".");
+
+   for (unsigned int i = 0; i < model->getNumReactions(); i++)
+   {
+     const Reaction* r = model->getReaction(i);
+     const unsigned int nr = r->getNumReactants();
+     for (unsigned int j = 0; j < nr + r->getNumProducts(); j++)
+     {
+       const SpeciesReference* sr =
+           j < nr ? r->getReactant(j) : r->getProduct(j - nr);
+       if (!sr->isSetStoichiometry())
+         Rcpp::stop("format \"R-reactions\" needs every stoichiometry to be a "
+                    "constant number; reaction '" + r->getIdAttribute() +
+                    "' leaves one to a rule or unset. Use format = \"R\".");
+     }
+   }
+
+   std::set<std::string> names;
+   allMathNames(model, names);
+   for (unsigned int i = 0; i < model->getNumReactions(); i++)
+     if (names.count(model->getReaction(i)->getIdAttribute()))
+       Rcpp::stop("format \"R-reactions\" does not support a reaction id used as "
+                  "a rate in other math (reaction '" +
+                  model->getReaction(i)->getIdAttribute() + "'). Use format = \"R\".");
+}
+
+// A stoichiometry coefficient for the equation string: "" for 1, else the
+// number and a space, as `operator<<` writes it.
+static std::string stoichLabel(double s)
+{
+   if (s == 1.0) return "";
+   std::ostringstream ss;
+   ss << s << " ";
+   return ss.str();
+}
+
+int writeFileRReactions(SBMLDocument* document, std::string outfilename)
+{
+   Model* model = document->getModel();
+   requireReactionsDataSupported(model);
+
+   const std::vector<int> states = integratedSpecies(model);
+   const int numStates = (int)states.size();
+   const std::vector<RateState> rateStates = integratedRateStates(model);
+   const std::vector<int> params = constantParameters(model);
+   const unsigned int numReactions = model->getNumReactions();
+
+   warnAssignmentRuleCompartment(model, "deSolve");
+   warnUndefinedValues(model, "deSolve");
+
+   // conversion factor (parameter id) per reaction-driven species
+   std::map<std::string, std::string> cf;
+   {
+     const std::vector<std::pair<std::string, std::string> > f =
+         reactionConversionFactors(model);
+     for (size_t i = 0; i < f.size(); i++) cf[f[i].first] = f[i].second;
+   }
+
+   // state species id -> row, and which rows reactions may drive (not a
+   // boundary, constant or own-rate-rule species: those replaceReactions gives
+   // no reaction-derived rate rule, so their flux row stays zero)
+   std::map<std::string, int> row;
+   std::vector<bool> eligible(numStates, false);
+   for (int i = 0; i < numStates; i++)
+   {
+     const Species* s = model->getSpecies(states[i]);
+     row[s->getIdAttribute()] = i;
+     eligible[i] = !s->getBoundaryCondition() && !s->getConstant() &&
+                   !ownRateRuleSpecies.count(s->getIdAttribute());
+   }
+
+   // stoichiometry matrix S[row][reaction], summing repeated references
+   std::vector<std::vector<double> > S(numStates,
+                                       std::vector<double>(numReactions, 0.0));
+   for (unsigned int j = 0; j < numReactions; j++)
+   {
+     const Reaction* r = model->getReaction(j);
+     for (unsigned int k = 0; k < r->getNumReactants(); k++)
+     {
+       const SpeciesReference* sr = r->getReactant(k);
+       std::map<std::string, int>::const_iterator it = row.find(sr->getSpecies());
+       if (it != row.end() && eligible[it->second])
+         S[it->second][j] -= sr->getStoichiometry();
+     }
+     for (unsigned int k = 0; k < r->getNumProducts(); k++)
+     {
+       const SpeciesReference* sr = r->getProduct(k);
+       std::map<std::string, int>::const_iterator it = row.find(sr->getSpecies());
+       if (it != row.end() && eligible[it->second])
+         S[it->second][j] += sr->getStoichiometry();
+     }
+   }
+
+   std::ofstream out(outfilename);
+
+   out << "## Automatically generated model file by r2sbml" << std::endl;
+   out << "## The reactions are written as data: `r2sbml_reactions` holds each"  << std::endl;
+   out << "## reaction's equation and rate (an unevaluated R expression), and"   << std::endl;
+   out << "## `r2sbml_S` is the stoichiometry matrix (states x reactions)."      << std::endl;
+   out << "## massBalances() rebuilds the right-hand side from them, so editing" << std::endl;
+   out << "## a rate or a parameter and re-solving changes the dynamics."        << std::endl;
+   out << std::endl;
+   out << "library(deSolve)" << std::endl << std::endl;
+
+   // Compartments (constants; a varying one is a state or recomputed in the RHS)
+   out << "## Compartments" << std::endl;
+   for (unsigned int i = 0; i < model->getNumCompartments(); i++)
+   {
+     const Compartment* c = model->getCompartment(i);
+     if (compartmentIsVarying(model, c->getIdAttribute())) continue;
+     out << c->getIdAttribute() << " = "
+         << Num{compartmentValue(c), kSpellDefault} << std::endl;
+   }
+   out << std::endl;
+
+   const int numEntries = numStates + (int)rateStates.size();
+   out << "## Initial values" << std::endl;
+   out << "InitialAmounts <- c(" << std::endl;
+   for (int i = 0; i < numStates; i++)
+   {
+     const Species* s = model->getSpecies(states[i]);
+     out << "         " << s->getIdAttribute() << " = "
+         << speciesInitialValue(model, s)
+         << (i + 1 < numEntries ? "," : "") << std::endl;
+   }
+   for (size_t i = 0; i < rateStates.size(); i++)
+   {
+     out << "         " << rateStates[i].id << " = "
+         << Num{rateStates[i].initial, kSpellDefault}
+         << ((int)(numStates + i + 1) < numEntries ? "," : "")
+         << "   ## " << rateStates[i].what << std::endl;
+   }
+   out << "                    )" << std::endl << std::endl;
+
+   out << "## Parameters" << std::endl;
+   out << "parameters <- c(" << std::endl;
+   for (size_t i = 0; i < params.size(); i++)
+   {
+     const Parameter* p = model->getParameter(params[i]);
+     out << "         " << p->getIdAttribute() << " = "
+         << Num{p->getValue(), kSpellDefault}
+         << (i + 1 < params.size() ? "," : "") << std::endl;
+   }
+   out << "               )" << std::endl << std::endl;
+
+   // Reactions as data
+   out << "## Reactions (equation and rate law as data)" << std::endl;
+   out << "r2sbml_reactions <- list(" << std::endl;
+   for (unsigned int j = 0; j < numReactions; j++)
+   {
+     const Reaction* r = model->getReaction(j);
+     std::string eq;
+     for (unsigned int k = 0; k < r->getNumReactants(); k++)
+     {
+       const SpeciesReference* sr = r->getReactant(k);
+       eq += (k ? " + " : "") + stoichLabel(sr->getStoichiometry()) + sr->getSpecies();
+     }
+     eq += r->getReversible() ? " <-> " : " -> ";
+     for (unsigned int k = 0; k < r->getNumProducts(); k++)
+     {
+       const SpeciesReference* sr = r->getProduct(k);
+       eq += (k ? " + " : "") + stoichLabel(sr->getStoichiometry()) + sr->getSpecies();
+     }
+     for (unsigned int k = 0; k < r->getNumModifiers(); k++)
+       eq += (k ? ", " : " [modifiers: ") + r->getModifier(k)->getSpecies();
+     if (r->getNumModifiers() > 0) eq += "]";
+
+     const KineticLaw* kl = r->getKineticLaw();
+     const std::string rate = (kl != NULL && kl->isSetMath())
+         ? r2sbml::formulaToInfix(kl->getMath()) : std::string("0");
+     out << "  " << r->getIdAttribute() << " = list(eq = \"" << eq
+         << "\", reversible = " << (r->getReversible() ? "TRUE" : "FALSE")
+         << ", rate = quote(" << rate << "))"
+         << (j + 1 < numReactions ? "," : "") << std::endl;
+   }
+   out << ")" << std::endl << std::endl;
+
+   // Stoichiometry matrix
+   if (numReactions > 0)
+   {
+     out << "## Stoichiometry matrix: states (rows) x reactions (columns)" << std::endl;
+     out << "r2sbml_S <- matrix(c(" << std::endl;
+     for (int i = 0; i < numStates; i++)
+     {
+       out << "    ";
+       for (unsigned int j = 0; j < numReactions; j++)
+         out << Num{S[i][j], kSpellDefault}
+             << (i + 1 < numStates || j + 1 < numReactions ? ", " : "");
+       out << "   ## " << model->getSpecies(states[i])->getIdAttribute() << std::endl;
+     }
+     out << "  ), nrow = " << numStates << ", byrow = TRUE," << std::endl;
+     out << "  dimnames = list(c(";
+     for (int i = 0; i < numStates; i++)
+       out << "\"" << model->getSpecies(states[i])->getIdAttribute() << "\""
+           << (i + 1 < numStates ? ", " : "");
+     out << "), c(";
+     for (unsigned int j = 0; j < numReactions; j++)
+       out << "\"" << model->getReaction(j)->getIdAttribute() << "\""
+           << (j + 1 < numReactions ? ", " : "");
+     out << ")))" << std::endl << std::endl;
+   }
+
+   // massBalances
+   out << "massBalances <- function(time, states, params){" << std::endl << std::endl;
+   out << "   ## States" << std::endl;
+   for (int i = 0; i < numStates; i++)
+     out << "   " << model->getSpecies(states[i])->getIdAttribute()
+         << " = states[[\"" << model->getSpecies(states[i])->getIdAttribute()
+         << "\"]]" << std::endl;
+   for (size_t i = 0; i < rateStates.size(); i++)
+     out << "   " << rateStates[i].id << " = states[[\"" << rateStates[i].id
+         << "\"]]" << std::endl;
+
+   out << std::endl << "   ## Parameters" << std::endl;
+   for (size_t i = 0; i < params.size(); i++)
+     out << "   " << model->getParameter(params[i])->getIdAttribute()
+         << " = params[[\"" << model->getParameter(params[i])->getIdAttribute()
+         << "\"]]" << std::endl;
+
+   bool anyAssignment = false;
+   for (unsigned int i = 0; i < model->getNumRules(); i++)
+   {
+     const Rule* r = model->getRule(i);
+     if (r->isAssignment())
+     {
+       if (!anyAssignment) { out << std::endl << "   ## Assignment rules" << std::endl; anyAssignment = true; }
+       out << "   " << r->getVariable() << " = "
+           << r2sbml::formulaToInfix(r->getMath()) << std::endl;
+     }
+   }
+
+   if (numReactions > 0)
+   {
+     out << std::endl << "   ## Reaction rates and net flux per state" << std::endl;
+     out << "   r2sbml_rates <- c(" << std::endl;
+     for (unsigned int j = 0; j < numReactions; j++)
+       out << "     " << model->getReaction(j)->getIdAttribute()
+           << " = eval(r2sbml_reactions[[\"" << model->getReaction(j)->getIdAttribute()
+           << "\"]]$rate)" << (j + 1 < numReactions ? "," : "") << std::endl;
+     out << "   )" << std::endl;
+     out << "   r2sbml_flux <- as.vector(r2sbml_S %*% r2sbml_rates)" << std::endl;
+     out << "   names(r2sbml_flux) <- rownames(r2sbml_S)" << std::endl;
+   }
+
+   out << std::endl << "   ## Mass balances" << std::endl;
+   for (int i = 0; i < numStates; i++)
+   {
+     const Species* s = model->getSpecies(states[i]);
+     const std::string id = s->getIdAttribute();
+     std::string d;
+     if (ownRateRuleSpecies.count(id))
+     {
+       const int rr = rateRuleFor(model, id);
+       d = r2sbml::formulaToInfix(model->getRule(rr)->getMath());
+     }
+     else
+     {
+       d = numReactions > 0 ? "r2sbml_flux[[\"" + id + "\"]]" : std::string("0");
+       if (cf.count(id)) d = cf[id] + " * " + d;
+       if (!s->getHasOnlySubstanceUnits()) d += " / " + s->getCompartment();
+       const std::string cid = dilutingCompartment(model, s);
+       if (!cid.empty())
+       {
+         const std::string dV = r2sbml::formulaToInfix(volumeRate(model, cid));
+         d = "(" + d + ") - " + id + " * (" + dV + ") / " + cid;
+       }
+     }
+     out << "   d" << id << "_dt = " << d << std::endl;
+   }
+   for (size_t i = 0; i < rateStates.size(); i++)
+     out << "   d" << rateStates[i].id << "_dt = "
+         << r2sbml::formulaToInfix(rateStates[i].rate)
+         << "  ## " << rateStates[i].what << std::endl;
+
+   out << std::endl << "   MassBalances <- c(" << std::endl;
+   for (int i = 0; i < numStates; i++)
+     out << "     d" << model->getSpecies(states[i])->getIdAttribute() << "_dt"
+         << (i + 1 < numEntries ? " ," : "") << std::endl;
+   for (size_t i = 0; i < rateStates.size(); i++)
+     out << "     d" << rateStates[i].id << "_dt"
+         << ((int)(numStates + i + 1) < numEntries ? " ," : "") << std::endl;
+   out << "   )" << std::endl;
+
+   const std::string outputs = deSolveOutputs(model);
+   out << "   return(list(MassBalances" << (outputs.empty() ? "" : ", " + outputs)
+       << "))" << std::endl;
+   out << "}" << std::endl << std::endl;
+
+   out.close();
+   return 0;
 }
 
 // write output ODEs for mrgsolve

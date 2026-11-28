@@ -44,7 +44,16 @@ This needs the reactions as data, not only as ODE code.
   `setCompartmentSize()`, `setSpeciesIC()`, `setRateLaw()`, `removeReaction()`,
   `copyModel()`, `writeSBML()`). Adding reactions is still unsupported, and
   there is no reversible on/off toggle (a reaction is removed, not disabled).
-- **#2 deferred** to a follow-up release. It is a second code generator that
+- **#2 done** (development version). `convertReactions(format = "R-reactions")`
+  writes the reactions as data: `r2sbml_reactions` (equation + rate quote per
+  reaction), the stoichiometry matrix `r2sbml_S`, and a `massBalances()` that
+  rebuilds the right-hand side as `scale * (S %*% rates) - dilution`. It gives
+  the same derivatives as `"R"` (checked state-by-state in
+  `test-convert-reactions-data.R`); DAE, rule-set stoichiometry and reaction-id
+  rates fall back to an error pointing at `"R"`. Design record below and in
+  `dev/convert-reactions-data-scope.md`.
+
+- **#2 (original plan)** was a second code generator that
   defines a data contract qspfit builds against, and the clean
   `massBalances <- S %*% rates` sketch below only holds for amount-based,
   unit-volume, constant-volume, conversion-factor-free models; concentration

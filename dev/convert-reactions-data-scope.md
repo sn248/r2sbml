@@ -10,6 +10,17 @@ use.
 
 # Writing reactions as data in `convertReactions()` (qspfit request #2)
 
+> **Status: implemented** in the development version as
+> `convertReactions(format = "R-reactions")` (`writeFileRReactions()` in
+> `src/convertReactions.cpp`). The chosen contract uses `r2sbml_`-prefixed names
+> (`r2sbml_reactions`, `r2sbml_S`) to avoid clashing with a species called `S`;
+> the mass balances are assembled as `cf * flux / V - dilution` with
+> `flux = r2sbml_S %*% rates`. DAE, rule-set stoichiometry and reaction-id rates
+> are refused with a pointer to `"R"` rather than handled. Correctness is checked
+> state-by-state against the `"R"` writer in `test-convert-reactions-data.R`.
+> The notes below are the original design scope.
+
+
 Scope for r2sbml's second qspfit request (`dev/qspfit-suggestions.md` §2:
 "Write reactions as data in `convertReactions(format = "R")`"). qspfit wants the
 generated R to carry the reactions as *data* — each reaction's equation, rate
