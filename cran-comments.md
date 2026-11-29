@@ -41,6 +41,10 @@ The main additions, all documented in NEWS.md, are:
 * "Skipping checking HTML validation: no command 'tidy' found": HTML Tidy is
   not installed on that machine.
 
+The win-builder R-devel check and the GitHub Actions runs (Ubuntu R-devel,
+R-release and R-oldrel, macOS and Windows R-release) all returned 0 errors and
+0 warnings.
+
 ## Bundled library
 
 The package bundles the source of 'libSBML' 5.21.0 (LGPL 2.1) as
@@ -60,8 +64,18 @@ The sanitizer suppression noted in earlier submissions is still in place:
 `-fno-sanitize=vptr`, because 'libSBML' deliberately applies its
 `SpeciesReference` constraints to `ModifierSpeciesReference` objects by casting
 between these sibling classes. Fixing it would mean rewriting those constraints
-upstream. No other sanitizer check is disabled, and the AddressSanitizer run
-reported no errors from the test suite.
+upstream. No other sanitizer check is disabled, and the AddressSanitizer and
+UndefinedBehaviorSanitizer runs reported no errors from the test suite.
+
+A valgrind run reports "definitely lost" memory from the test suite. Every leak
+is internal to the bundled 'libSBML': the allocations are in its reaction
+converter (`SBMLReactionConverter`, `ASTNode::deepCopy`,
+`replaceMathWithAssignedVariables`, the L3v2 extended-math AST plugin), reached
+when `convertReactions()` calls 'libSBML' to replace reactions with rate rules.
+No leak originates in r2sbml's own code, and this is not a regression --
+`convertReactions()` has used that converter since the first CRAN version. The
+leak is in the upstream library's converter; fixing it would mean patching
+'libSBML' itself.
 
 'libSBML' is built from source rather than linked from the system because it is
 not packaged for most platforms, and where it is the version varies. Building it
