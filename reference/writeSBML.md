@@ -60,11 +60,11 @@ out_file <- tempfile(fileext = ".xml")
 writeSBML(model, out_file)
 getParameterTable(getModel(out_file))
 #> 
-#>   filename: /tmp/RtmpHhOiqK/file25ff1f0ced42.xml
+#>   filename: /tmp/Rtmp03RgVY/file25ff6d8b21ec.xml
 #>   error(s): 0
 #> 
 #> 
-#> File: /tmp/RtmpHhOiqK/file25ff1f0ced42.xml (Level 3, version 2)
+#> File: /tmp/Rtmp03RgVY/file25ff6d8b21ec.xml (Level 3, version 2)
 #>   Number ID Name Value                     Units
 #> 1      1 k1       1000 litre_per_mole_per_second
 #> 2      2 k2       2500 litre_per_mole_per_second

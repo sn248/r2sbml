@@ -2,6 +2,8 @@
 
 ## r2sbml 0.3.0
 
+CRAN release: 2026-11-29
+
 - [`convertReactions()`](https://sn248.github.io/r2sbml/reference/convertReactions.md)
   gains a `"cvode"` format (alias `"sundialr"`) for the ‘sundialr’
   package. It writes the same model as `"R"` but for sundialr’s calling
