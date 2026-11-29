@@ -33,25 +33,36 @@ This needs the reactions as data, not only as ODE code.
 - Some models have no reactions: `sbmlsimple.xml` reports `reactions: 0`
   and is built from rules. Nothing below should change how those convert.
 
-## Status (as of r2sbml 0.2.0)
+## Status (as of r2sbml 0.3.0 — on CRAN and GitHub)
 
-- **#1 done.** `getReactionStoichiometry()` returns the reactants, products and
-  modifiers of each reaction with their stoichiometries, and
+All three requests below are now shipped in the released package. Re-checked
+2026-11-29 against `sbmlmutlicompartment.xml` with 0.3.0 installed.
+
+- **#1 done** (0.2.0). `getReactionStoichiometry()` returns the reactants,
+  products and modifiers of each reaction with their stoichiometries (long
+  table: reaction, species, role, stoichiometry), and
   `getReactionParameters()` returns the local parameters under the promoted
   `<reaction>_<parameter>` names (verified to match the generated `parameters`).
   `getReactionTable()` gained a `Compartment` column.
-- **#3 done** in 0.2.0 (the editing API: `setParameterValue()`,
-  `setCompartmentSize()`, `setSpeciesIC()`, `setRateLaw()`, `removeReaction()`,
-  `copyModel()`, `writeSBML()`). Adding reactions is still unsupported, and
-  there is no reversible on/off toggle (a reaction is removed, not disabled).
-- **#2 done** (development version). `convertReactions(format = "R-reactions")`
-  writes the reactions as data: `r2sbml_reactions` (equation + rate quote per
-  reaction), the stoichiometry matrix `r2sbml_S`, and a `massBalances()` that
-  rebuilds the right-hand side as `scale * (S %*% rates) - dilution`. It gives
-  the same derivatives as `"R"` (checked state-by-state in
+- **#2 done** (released in 0.3.0; was development-only at 0.2.0).
+  `convertReactions(format = "R-reactions")` writes the reactions as data:
+  `r2sbml_reactions` (each with `eq`, `reversible` and `rate = quote(...)`),
+  the stoichiometry matrix `r2sbml_S` (states × reactions, with dimnames), and
+  a `massBalances()` that rebuilds the right-hand side as
+  `scale * (S %*% rates) - dilution` with per-species `/compartment` division.
+  It gives the same derivatives as `"R"` (checked state-by-state in
   `test-convert-reactions-data.R`); DAE, rule-set stoichiometry and reaction-id
-  rates fall back to an error pointing at `"R"`. Design record below and in
+  rates fall back to an error pointing at `"R"`. Plain `format = "R"` still
+  emits the old inlined layout. Design record below and in
   `dev/convert-reactions-data-scope.md`.
+- **#3 done** (0.2.0) and extended in 0.3.0. 0.2.0 shipped the editing API:
+  `setParameterValue()`, `setCompartmentSize()`, `setSpeciesIC()`,
+  `setRateLaw()`, `removeReaction()`, `copyModel()`, `writeSBML()`. **0.3.0
+  closes the two gaps noted here earlier**: it adds `addReaction()`,
+  `addSpecies()`, `addCompartment()`, `addParameter()`, `addRateRule()`,
+  `addAssignmentRule()` (with matching `remove*`), so adding reactions is now
+  supported; and the `reversible` flag is carried in the `R-reactions` data
+  contract, so a reaction can be toggled in the data rather than only removed.
 
 - **#2 (original plan)** was a second code generator that
   defines a data contract qspfit builds against, and the clean
